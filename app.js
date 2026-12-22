@@ -183,7 +183,7 @@ function draw() {
   /* everything the message panel takes turns showing */
   const msgs = (D.Messages || []).filter(x => (x.message || x.arabic) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
   if (C.msg) msgs.unshift({t:C.msg});
-  if (C.mode === 'both' || (roll && C.mode !== 'message')) msgs.unshift({hello:1, a:'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ', s:'Assalamu alaikum wa rahmatullahi wa barakatuh', t:'Welcome to Madani Masjid'});
+  if (C.mode === 'both' || (roll && C.mode !== 'message')) msgs.unshift({hello:1, t:'Madani Masjid', s:'Madina House, Walsall Street\nWednesbury, WS10 9EL'});
   const mode = roll && C.mode !== 'message' ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
   const notes = (D['Flash messages'] || []).filter(x => x['flash message'] && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   { const g = (12 - N.getDay()) % 7, over = !g && (day(N, C) || []).some(p => p.ju && at(N, p.j[p.j.length - 1]) < N), F = plus(N, over ? 7 : g), q = day(F, C);
@@ -248,7 +248,6 @@ function draw() {
     put('msg', [C.design, mode, showQr, notes.length, C.giveText, JSON.stringify(it), !!document.fonts && document.fonts.status].join('|'), () => {
       const P = $('panel'), I = $('pin'); P.classList.toggle('hello', !!it.hello); I.classList.toggle('off', !!it.qr);
       for (const [id, v] of [['mAr', it.a], ['msg', it.t], ['mSmall', it.s]]) { $(id).textContent = v || ''; $(id).classList.toggle('off', !v); }
-      $('msg').style.order = it.hello ? 9 : 0;
       let z = mode === 'message' ? 150 : 96; do { I.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (P.scrollHeight > P.clientHeight || I.scrollHeight + (showQr && mode === 'both' ? 0 : 40) > P.clientHeight || I.scrollWidth > I.clientWidth));
       if (items.length > 1 && memo.it !== JSON.stringify(it) && P.animate) for (const e of P.children) e.animate([{opacity:0}, {opacity:1}], 700);
       memo.it = JSON.stringify(it); });

@@ -168,3 +168,5 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .board.both #clock{font-size:262px;margin:30px 0 26px}
 .board.both #count{height:158px}
 .board.both #panel{margin:14px 0 20px}
+
+#mSmall{white-space:pre-line}.hello #mSmall{font-size:.72em;color:var(--plum)}.hello #msg{font-size:1.15em;color:var(--gold)}
