@@ -155,3 +155,16 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 
 .board.both #panel{padding:14px 24px;margin:18px 0}
 .hello #msg{font-size:.9em}
+
+/* Board: the clock is always larger than the jamaat times */
+.board{grid-template-columns:1fr 700px}
+.board #clock{font-size:262px;margin:40px 0 34px}
+.board #clock small{font-size:.21em;margin-left:.1em}
+.board .jm{font-size:min(17.6cqh,calc(36cqw/var(--len)))}
+.board .st{font-size:86px}
+#stage.board.both{grid-template:auto auto 1fr auto auto/1fr 210px 446px;grid-template-areas:"times logo dates" "times clock clock" "times panel panel" "times count count" "tick tick tick"}
+.board.both #logo{height:200px;margin-top:26px;justify-self:center}
+.board.both #dates{font-size:38px;margin-top:26px;text-align:center}.board.both #dates b{font-size:39px}
+.board.both #clock{font-size:262px;margin:30px 0 26px}
+.board.both #count{height:158px}
+.board.both #panel{margin:14px 0 20px}
