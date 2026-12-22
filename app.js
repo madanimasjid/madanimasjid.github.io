@@ -47,7 +47,7 @@ function span(a, b) { const f = date(a), t = date(b); if ((norm(a) && !f) || (no
 const within = (s, k) => s && (!s.f || s.f <= k) && (!s.t || s.t >= k);
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Settings:'setting', Screens:'screen', Notices:'notice', 'Jamaat changes':'from', Slides:'picture'};
+const TABS = {Settings:'setting', Screens:'screen', Notices:'notice', 'Jamaat changes':'from', Slides:'title', Messages:'message'};
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
@@ -86,9 +86,9 @@ function conf() {
   const scr = (D.Screens || []).find(r => slug(r.screen) === me) || {};
   const show = norm(Q.get('show') || scr.show), des = norm(Q.get('design') || scr.design);
   return {
-    design: des.startsWith('board') ? 'board' : des.startsWith('next') ? 'next' : 'arches',
+    design: des.startsWith('board') ? 'board' : des.startsWith('next') ? 'next' : des.startsWith('rolling') ? 'rolling' : 'arches',
     mode: show.startsWith('message') ? 'message' : show.includes('message') ? 'both' : 'times',
-    msg: scr.message || '', pal: colours(Q.get('colours') || scr.colours, S), gap: num('prayer times between pictures (seconds)', 40, 10, 600),
+    msg: scr.message || '', pal: colours(Q.get('colours') || scr.colours, S), each: num('seconds for each message', 10, 5, 120), slide: num('seconds for each slide', 10, 3, 300), gap: num('prayer times between slides (seconds)', 60, 10, 3600),
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
     ju1: time(S["jumu'ah first jamaat"], 'zuhr'), ju2: time(S["jumu'ah second jamaat"], 'zuhr'),
     mins: num('phones-off screen (minutes)', 10, 0, 60), juMins: num("phones-off screen at jumu'ah (minutes)", 30, 0, 90),
@@ -119,11 +119,15 @@ function colours(name, S) {
 const pics = {};
 function picUrl(v) { const s = String(v || '').trim(), m = s.match(/^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1920` : /^https:\/\/\S+$/.test(s) && !/^https:\/\/(drive|docs)\.google\.com/.test(s) ? s : ''; }
-function slides(k) {
-  return (D.Slides || []).filter(x => (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => ({u:picUrl(x.picture), s:Math.min(120, Math.max(5, parseFloat(x.seconds) || 12))})).filter(x => {
-    if (!x.u) return false; const p = pics[x.u];
-    if (!p || (p.bad && Date.now() - p.bad > 300000)) { const i = new Image(), o = pics[x.u] = {i}; i.referrerPolicy = 'no-referrer'; i.onload = () => o.ok = true; i.onerror = () => o.bad = Date.now(); i.src = x.u; }
-    return pics[x.u].ok; });
+function loaded(u) {
+  const p = pics[u];
+  if (!p || (p.bad && Date.now() - p.bad > 300000)) { const i = new Image(), o = pics[u] = {i}; i.referrerPolicy = 'no-referrer'; i.onload = () => o.ok = true; i.onerror = () => o.bad = Date.now(); i.src = u; }
+  return pics[u].ok;
+}
+/* a slide has words, a picture or both; a picture that will not load is left out */
+function slides(k, C) {
+  return (D.Slides || []).filter(x => (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
+    return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:Math.min(300, Math.max(3, parseFloat(x.seconds) || C.slide))}; }).filter(x => x.u || x.h || x.t);
 }
 
 /* ---------- One day's times ---------- */
@@ -167,20 +171,25 @@ function draw() {
   const tom = isha && N >= isha.end && day(plus(N, 1), C), list = tom || today;
 
   /* extra line: sunrise, or the coming Jumu'ah */
+  if (C.design === 'rolling' && C.mode === 'message') C.design = 'arches';
+  const roll = C.design === 'rolling';
   let extra = ''; const r = TT.get(key(tom ? plus(N, 1) : N));
-  if (r) extra = 'Sunrise ' + f(r[3]);
-  if (N.getDay() !== 5 && Math.floor(N.getSeconds() / 15) % 2) { const F = day(plus(N, (5 - N.getDay() + 7) % 7), C); if (F) extra = "Jumu'ah " + F[1].j.map(f).join(' and '); }
+  if (r && !roll) extra = 'Sunrise ' + f(r[3]);
+  if (N.getDay() !== 5 && (roll || Math.floor(N.getSeconds() / 15) % 2)) { const F = day(plus(N, (5 - N.getDay() + 7) % 7), C); if (F) extra = "Jumu'ah " + F[1].j.map(f).join(' and '); }
   if (tom && Math.floor(N.getSeconds() / 5) % 2 === 0) extra = "Tomorrow's times";
   put('extra', extra);
 
   const donate = !!C.giveUrl;
-  const mode = C.mode === 'both' && !C.msg && !donate ? 'times' : C.mode === 'message' && !C.msg && !donate ? 'times' : C.mode;
+  /* everything the message panel takes turns showing */
+  const msgs = (D.Messages || []).filter(x => (x.message || x.arabic) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
+  if (C.msg) msgs.unshift({t:C.msg});
+  if (roll && C.mode !== 'message') msgs.unshift({hello:1, a:'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ', s:'Assalamu alaikum wa rahmatullahi wa barakatuh', t:'Welcome to Madani Masjid'});
+  const mode = roll && C.mode !== 'message' ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
   const notes = (D.Notices || []).filter(x => x.notice && within(span(x.from, x.until), key(N))).map(x => x.notice);
   put('pal', JSON.stringify(C.pal), () => { for (const [n, c] of Object.entries(C.pal)) document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
-  /* pictures take turns with the prayer times, but never in the 5 minutes before a jamaat */
-  const sl = busy || (next && next.at - N < 3e5) ? [] : slides(key(N)); let pic = '';
-  if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x.u; break; } q -= x.s; } }
-  if (pic) put('pic', pic, () => { const o = stage.querySelector('#slide img'); o.referrerPolicy = 'no-referrer'; o.src = pic; });
+  /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
+  const sl = busy || (next && next.at - N < 3e5) ? [] : slides(key(N), C); let pic = null;
+  if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x; break; } q -= x.s; } }
   put('cls', ['ready', C.design, mode, busy ? 'inprayer' : '', pic ? 'sliding' : '', notes.length ? 'noted' : ''].join(' '), v => stage.className = v);
   $('panel').classList.toggle('off', mode === 'times');
 
@@ -193,12 +202,13 @@ function draw() {
     const board = C.design === 'board';
     /* width of a time in digits, so the numerals are always as big as they can be */
     const len = t => (f(t).length - 1) * .535 + .27;
-    put('times', JSON.stringify([C.design, C.h24, hi, list, !!tom]), () => {
+    const cells = roll ? [list[0], {k:'sun', en:'Sunrise', ar:'الشروق', j:[r[3]]}, ...list.slice(1)] : list;
+    put('times', JSON.stringify([C.design, C.h24, hi, cells, !!tom]), () => {
       const T = $('times'); T.textContent = ''; T.style.setProperty('--len', Math.max(...list.flatMap(p => p.j.map(len))));
       if (board) { const h = el('div', 'hd'); h.append(el('span', '', tom ? 'Tomorrow' : ''), el('span', '', 'Begins'), el('span', '', 'Jamaat')); T.append(h); }
-      for (const p of list) {
-        const c = el('div', 'p' + (p.k === hi ? ' on' : '') + (p.j[1] ? ' two' : ''));
-        const ar = el('div', 'ar', p.ar), en = el('div', 'en', p.en), jm = el('div', 'jm'), st = el('div', 'st', board ? f(p.st) : 'Begins ' + f(p.st));
+      for (const p of cells) {
+        const c = el('div', 'p' + (p.k === hi ? ' on' : '') + (p.j[1] ? ' two' : '') + (p.k === 'sun' ? ' sun' : ''));
+        const ar = el('div', 'ar', p.ar), en = el('div', 'en', p.en), jm = el('div', 'jm'), st = el('div', 'st', p.k === 'sun' ? '' : board ? f(p.st) : 'Begins ' + f(p.st));
         ar.lang = 'ar'; p.j.forEach(t => jm.append(el('em', '', f(t))));
         if (C.design === 'arches') { c.innerHTML = ARCH; c.append(ar, en, jm, st); }
         else if (board) { const nm = el('div', 'nm'); nm.append(en, ar); c.append(nm, st, jm); }
@@ -210,7 +220,7 @@ function draw() {
       const s = Math.max(0, Math.round((next.at - N) / 1000)), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60);
       const cd = (H ? H + ':' + pad(M) : M) + ':' + pad(s % 60);
       const nm = next.p.en + (next.i ? ' second jamaat' : ' jamaat');
-      put('cLab', nm + (board && mode !== 'message' ? ' in' : (next.o ? ' tomorrow' : '') + ' at ' + f(next.t) + ', in')); put('cNum', cd);
+      put('cLab', nm + ((board || roll) && mode !== 'message' ? (roll && next.o ? ' tomorrow in' : ' in') : (next.o ? ' tomorrow' : '') + ' at ' + f(next.t) + ', in')); put('cNum', cd);
       put('hero', next.p.en + next.t + next.i + next.o + C.h24, () => {
         $('heroLab').textContent = (next.i ? 'Second jamaat' : 'Next jamaat') + (next.o ? ', tomorrow' : '');
         $('heroName').textContent = next.p.en; $('heroTime').textContent = f(next.t); stage.style.setProperty('--hl', len(next.t));
@@ -220,17 +230,26 @@ function draw() {
   }
   if (busy) put('quiet', busy.p.en + ' jamaat in progress', v => stage.querySelector('#quiet h1').textContent = v);
 
+  if (pic) put('pic', JSON.stringify([pic, !!notes.length, document.fonts && document.fonts.status]), () => {
+    const B = $('sBody'), o = B.querySelector('img'), W = $('sText'), hasT = !!(pic.h || pic.t);
+    B.className = (pic.u ? 'pic' : '') + (hasT ? ' txt' : ''); if (pic.u) { o.referrerPolicy = 'no-referrer'; o.src = pic.u; } else o.removeAttribute('src');
+    $('sTitle').textContent = pic.h; $('sTitle').classList.toggle('off', !pic.h); $('sPara').textContent = pic.t; $('sPara').classList.toggle('off', !pic.t);
+    let z = pic.u ? 90 : 130; do { W.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (W.scrollHeight > W.clientHeight || W.scrollWidth > W.clientWidth)); });
   put('sClock', $('clock').textContent); if (next) put('sNext', $('cLab').textContent + ' ' + $('cNum').textContent);
 
   /* message and donation, with the text sized to fill its space */
   if (mode !== 'times') {
-    /* side panel: message and QR code take turns, 20 seconds each */
-    const turn = mode === 'both' && C.msg && donate ? Math.floor(N.getTime() / 20000) % 2 ? 'qr' : 'msg' : '';
-    put('give', C.giveUrl + '|' + C.giveText + turn, () => { $('give').classList.toggle('off', !donate || turn === 'msg'); $('giveText').textContent = C.giveText; $('qr').textContent = '';
-      if (donate) { const q = qrcode(0, 'M'); q.addData(C.giveUrl); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } });
-    put('msg', [C.design, mode, donate, turn, notes.length, C.giveText, C.msg, !!document.fonts && document.fonts.status].join('|'), () => {
-      const m = $('msg'), P = $('panel'); m.textContent = C.msg; m.classList.toggle('off', !C.msg || turn === 'qr');
-      let z = mode === 'message' ? 150 : 84; do { m.style.fontSize = z + 'px'; z -= 4; } while (z > 24 && (P.scrollHeight > P.clientHeight || m.scrollWidth > m.clientWidth)); });
+    const items = mode === 'both' && donate ? [...msgs, {qr:1}] : msgs.length ? msgs : [{qr:1}];
+    const it = items[Math.floor(N.getTime() / 1000 / C.each) % items.length], showQr = donate && (it.qr || mode === 'message');
+    put('give', C.giveUrl + '|' + C.giveText + showQr, () => { $('give').classList.toggle('off', !showQr); $('giveText').textContent = C.giveText; $('qr').textContent = '';
+      if (showQr) { const q = qrcode(0, 'M'); q.addData(C.giveUrl); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } });
+    put('msg', [C.design, mode, showQr, notes.length, C.giveText, JSON.stringify(it), !!document.fonts && document.fonts.status].join('|'), () => {
+      const P = $('panel'), I = $('pin'); P.classList.toggle('hello', !!it.hello); I.classList.toggle('off', !!it.qr);
+      for (const [id, v] of [['mAr', it.a], ['msg', it.t], ['mSmall', it.s]]) { $(id).textContent = v || ''; $(id).classList.toggle('off', !v); }
+      $('msg').style.order = it.hello ? 9 : 0;
+      let z = mode === 'message' ? 150 : 96; do { I.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (P.scrollHeight > P.clientHeight || I.scrollHeight + (showQr && mode === 'both' ? 0 : 40) > P.clientHeight || I.scrollWidth > I.clientWidth));
+      if (items.length > 1 && memo.it !== JSON.stringify(it) && P.animate) for (const e of P.children) e.animate([{opacity:0}, {opacity:1}], 700);
+      memo.it = JSON.stringify(it); });
   }
   const tk = notes.join('   \u25C6   ');
   put('ticker', tk, () => { $('ticker').classList.toggle('off', !tk); const s = $('ticker').firstElementChild; s.textContent = tk; $('ticker').style.setProperty('--d', (1920 + s.scrollWidth) / 150 + 's'); });

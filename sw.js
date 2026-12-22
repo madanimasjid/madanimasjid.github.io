@@ -1,6 +1,6 @@
 /* Saves a copy of the page on the TV box so it still opens with no internet. */
-const C = 'mm-1', F = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'timetable.js', 'qrcode.js', 'logo.png',
-  'alegreya-sans-latin-500-normal.woff2', 'alegreya-sans-latin-700-normal.woff2', 'alegreya-sans-latin-800-normal.woff2', 'reem-kufi-arabic-600-normal.woff2'];
+const C = 'mm-2', F = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'timetable.js', 'qrcode.js', 'logo.png',
+  'alegreya-sans-latin-500-normal.woff2', 'alegreya-sans-latin-700-normal.woff2', 'alegreya-sans-latin-800-normal.woff2', 'amiri-arabic-700-normal.woff2', 'reem-kufi-arabic-600-normal.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

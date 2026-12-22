@@ -1,6 +1,7 @@
 @font-face{font-family:AS;font-weight:500;src:url(alegreya-sans-latin-500-normal.woff2)}
 @font-face{font-family:AS;font-weight:700;src:url(alegreya-sans-latin-700-normal.woff2)}
 @font-face{font-family:AS;font-weight:800;src:url(alegreya-sans-latin-800-normal.woff2)}
+@font-face{font-family:Amiri;font-weight:700;src:url(amiri-arabic-700-normal.woff2)}
 @font-face{font-family:Kufi;font-weight:600;src:url(reem-kufi-arabic-600-normal.woff2)}
 :root{--ivory:#fffaf0;--ivory2:#f7ecd6;--plum:#4d1240;--plum2:#7c1f60;--deep:#2f0a28;--gold:#b07800;--goldlt:#f0c564;--rule:#b0780055}
 *{box-sizing:border-box;margin:0}
@@ -18,6 +19,10 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #dates b,#dates span{display:block;white-space:nowrap}#dates b{font-weight:800;font-size:52px;color:var(--gold)}
 #times{grid-area:times;container-type:size}
 #panel{grid-area:panel;display:flex;flex-direction:column;justify-content:center;gap:30px;background:var(--ivory2);border-top:8px solid var(--gold);padding:32px 36px;text-align:center;overflow:hidden}
+#pin{display:flex;flex-direction:column;align-items:center;gap:.22em;min-width:0;max-width:100%}
+#mLogo{display:none}.rolling #mLogo{display:block}
+#mAr{font:700 1em/1.55 Amiri,serif;color:var(--gold)}#mSmall{font-size:.52em;line-height:1.2;color:var(--gold);font-weight:700}
+.rolling .hello #mAr{color:var(--plum);line-height:1.45}
 #msg{font-weight:700;line-height:1.14;white-space:pre-line;overflow-wrap:break-word}
 #give{display:flex;flex-direction:column;align-items:center;gap:16px;font-size:36px;font-weight:700}
 #qr{width:300px;height:300px;background:#fff;padding:14px;flex:none}#qr svg{display:block;width:100%;height:100%}
@@ -97,12 +102,33 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .next .p.on{color:var(--plum);background:var(--ivory2)}.next .p.on .ar{color:var(--gold)}
 .next .two .jm{display:flex;gap:.3em;font-size:calc(9.6cqw/var(--len));line-height:1.3}
 
+/* ---------- Design 4: Rolling messages ---------- */
+.rolling{grid-template:510px 1fr auto 150px auto/600px 1fr;grid-template-areas:"times times" "clock panel" "dates panel" "count panel" "tick tick"}
+#stage.rolling{padding:0;column-gap:0}
+.rolling>#logo{display:none}
+.rolling #ticker{height:74px;margin:0}
+.rolling #times{display:grid;grid-template:1fr 1fr/repeat(3,1fr);background:var(--ivory2);border-bottom:6px solid var(--gold)}
+.rolling .p{grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto auto 1fr;align-items:center;padding:0 40px 0 48px;border-left:2px solid var(--rule);border-bottom:2px solid var(--rule)}
+.rolling .p:nth-child(3n+1){border-left:0}.rolling .p:nth-child(n+4){border-bottom:0}
+.rolling .p.on{background:var(--plum)}
+.rolling .en{grid-area:2/1;font-size:58px;line-height:1}.rolling .ar{grid-area:3/1;font-size:40px}.rolling .st{grid-area:4/1;font-size:36px;margin-top:4px}
+.rolling .jm{grid-area:1/2/-1/3;text-align:right;font-size:min(200px,calc(368px/var(--len)))}
+.rolling .two .jm{font-size:116px;line-height:.95}
+.rolling .sun .jm{font-weight:500}
+.rolling #clock{font-size:172px;align-self:center}
+.rolling #dates{text-align:center;padding-bottom:24px;font-size:38px}.rolling #dates b{font-size:46px}
+.rolling #count{margin:0;padding:0 24px;flex-direction:column;justify-content:center;gap:0}
+.rolling #cLab{font-size:42px}.rolling #cNum{font-size:88px}
+.rolling #panel{border-top:0;background:var(--ivory);border-left:2px solid var(--rule);padding:22px 60px}
+.rolling #mLogo{height:110px}.rolling .hello #mLogo{height:190px}
+.rolling #qr{width:290px;height:290px}
+
 /* ---------- Message only ---------- */
 .message{grid-template:206px 1fr 116px auto/330px 1fr auto!important;grid-template-areas:"logo clock dates" "panel panel panel" "count count count" "tick tick tick"!important;row-gap:22px;column-gap:36px;padding:34px 48px 0}
 .message #ticker{height:74px;margin:0 -48px}
 .message #times,.message #hero{display:none}
 .message #panel{flex-direction:row;align-items:center;gap:80px;padding:30px 60px;margin:0}
-.message #msg{flex:1}.message #qr{width:380px;height:380px}.message #give{font-size:46px;max-width:480px}
+.message #pin{flex:1}.message #qr{width:380px;height:380px}.message #give{font-size:46px;max-width:480px}
 
 /* ---------- Jamaat in progress ---------- */
 #quiet{position:absolute;inset:0;background:var(--deep);color:var(--ivory);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
@@ -115,6 +141,12 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #slide{position:absolute;inset:0;z-index:4;display:none;grid-template-rows:minmax(0,1fr) 116px;background:var(--ivory)}
 .sliding #slide{display:grid}.sliding.noted #slide{bottom:74px}
 #stage.sliding.noted #ticker{position:absolute;grid-area:auto;left:0;right:0;bottom:0;margin:0;height:74px}
-#slide img{width:100%;height:100%;min-height:0;object-fit:contain}
+#sBody{display:grid;min-height:0;min-width:0}#sBody.pic.txt{grid-template-columns:55fr 45fr}
+#sBody img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;display:none}#sBody.pic img{display:block}
+#sText{display:none;flex-direction:column;justify-content:center;gap:.35em;min-height:0;min-width:0;padding:50px 130px;text-align:center;overflow:hidden}
+#sBody.txt #sText{display:flex}#sBody.pic #sText{padding:40px 60px;text-align:left}
+#sBody.txt:not(.pic){border:14px solid var(--gold);margin:34px;background:var(--ivory2)}
+#sTitle{font-size:1em;font-weight:800;line-height:1.05;white-space:pre-line;overflow-wrap:break-word}
+#sPara{font-size:.62em;font-weight:700;line-height:1.25;white-space:pre-line;overflow-wrap:break-word}
 #slide>div{display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:var(--plum);color:var(--ivory);font-size:56px;font-weight:700;white-space:nowrap}
 #slide b{font-size:84px;font-weight:800;color:var(--goldlt);line-height:1}
