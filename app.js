@@ -47,7 +47,7 @@ function span(a, b) { const f = date(a), t = date(b); if ((norm(a) && !f) || (no
 const within = (s, k) => s && (!s.f || s.f <= k) && (!s.t || s.t >= k);
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Settings:'setting', Screens:'screen', Notices:'notice', 'Jamaat changes':'from'};
+const TABS = {Settings:'setting', Screens:'screen', Notices:'notice', 'Jamaat changes':'from', Slides:'picture'};
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
@@ -88,13 +88,42 @@ function conf() {
   return {
     design: des.startsWith('board') ? 'board' : des.startsWith('next') ? 'next' : 'arches',
     mode: show.startsWith('message') ? 'message' : show.includes('message') ? 'both' : 'times',
-    msg: scr.message || '',
+    msg: scr.message || '', pal: colours(Q.get('colours') || scr.colours, S), gap: num('prayer times between pictures (seconds)', 40, 10, 600),
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
     ju1: time(S["jumu'ah first jamaat"], 'zuhr'), ju2: time(S["jumu'ah second jamaat"], 'zuhr'),
     mins: num('phones-off screen (minutes)', 10, 0, 60), juMins: num("phones-off screen at jumu'ah (minutes)", 30, 0, 90),
     hijri: num('hijri date adjustment (days)', 0, -3, 3),
     giveText: S['donation text'] || 'Scan to donate', giveUrl: /^https:\/\/\S+$/.test(S['donation link'] || '') ? S['donation link'] : ''
   };
+}
+
+/* ---------- Colours ---------- */
+const THEMES = {'plum and gold':['#4d1240','#b07800','#fffaf0'], 'green and gold':['#0f4a35','#a87400','#fbfaf1'], 'navy and gold':['#14284f','#a87400','#fafaf5'], 'maroon and gold':['#651622','#a87400','#fff9f1']};
+const rgb = v => { const m = norm(v).match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/); if (!m) return null; const x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const lum = c => c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+function colours(name, S) {
+  const std = THEMES['plum and gold'].map(rgb); let c = (THEMES[norm(name)] || THEMES['plum and gold']).map(rgb);
+  if (norm(name) === 'my own colours') {
+    c = [S['my main colour'], S['my highlight colour'], S['my background colour']].map((v, i) => rgb(v) || std[i]);
+    if (contrast(c[0], c[2]) < 5 || lum(c[2]) < lum(c[0])) { c = std; name = ''; }      // too hard to read from the back of the hall
+  }
+  const [m, g, b] = c, W = [255, 255, 255], K = [0, 0, 0]; let lt = norm(name) === 'my own colours' ? mix(g, W, .4) : rgb('f0c564'); while (contrast(lt, m) < 4.5 && lum(lt) < .95) lt = mix(lt, W, .2);
+  let gd = g; while (contrast(gd, b) < 3.2 && lum(gd) > .01) gd = mix(gd, K, .12);
+  const own = norm(name) !== 'my own colours' && !THEMES[norm(name)] || norm(name) === 'plum and gold';
+  return {'--plum':m, '--gold':gd, '--ivory':b, '--ivory2':own ? rgb('f7ecd6') : mix(b, g, .13), '--deep':own ? rgb('2f0a28') : mix(m, K, .4), '--goldlt':own ? rgb('f0c564') : lt};
+}
+
+/* ---------- Picture slides ---------- */
+const pics = {};
+function picUrl(v) { const s = String(v || '').trim(), m = s.match(/^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{20,})/);
+  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1920` : /^https:\/\/\S+$/.test(s) && !/^https:\/\/(drive|docs)\.google\.com/.test(s) ? s : ''; }
+function slides(k) {
+  return (D.Slides || []).filter(x => (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => ({u:picUrl(x.picture), s:Math.min(120, Math.max(5, parseFloat(x.seconds) || 12))})).filter(x => {
+    if (!x.u) return false; const p = pics[x.u];
+    if (!p || (p.bad && Date.now() - p.bad > 300000)) { const i = new Image(), o = pics[x.u] = {i}; i.referrerPolicy = 'no-referrer'; i.onload = () => o.ok = true; i.onerror = () => o.bad = Date.now(); i.src = x.u; }
+    return pics[x.u].ok; });
 }
 
 /* ---------- One day's times ---------- */
@@ -147,7 +176,12 @@ function draw() {
   const donate = !!C.giveUrl;
   const mode = C.mode === 'both' && !C.msg && !donate ? 'times' : C.mode === 'message' && !C.msg && !donate ? 'times' : C.mode;
   const notes = (D.Notices || []).filter(x => x.notice && within(span(x.from, x.until), key(N))).map(x => x.notice);
-  put('cls', ['ready', C.design, mode, busy ? 'inprayer' : ''].join(' '), v => stage.className = v);
+  put('pal', JSON.stringify(C.pal), () => { for (const [n, c] of Object.entries(C.pal)) document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
+  /* pictures take turns with the prayer times, but never in the 5 minutes before a jamaat */
+  const sl = busy || (next && next.at - N < 3e5) ? [] : slides(key(N)); let pic = '';
+  if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x.u; break; } q -= x.s; } }
+  if (pic) put('pic', pic, () => { const o = stage.querySelector('#slide img'); o.referrerPolicy = 'no-referrer'; o.src = pic; });
+  put('cls', ['ready', C.design, mode, busy ? 'inprayer' : '', pic ? 'sliding' : '', notes.length ? 'noted' : ''].join(' '), v => stage.className = v);
   $('panel').classList.toggle('off', mode === 'times');
 
   if (!list) {
@@ -185,6 +219,8 @@ function draw() {
     } else { put('cLab', 'The timetable ends today'); put('cNum', ''); }
   }
   if (busy) put('quiet', busy.p.en + ' jamaat in progress', v => stage.querySelector('#quiet h1').textContent = v);
+
+  put('sClock', $('clock').textContent); if (next) put('sNext', $('cLab').textContent + ' ' + $('cNum').textContent);
 
   /* message and donation, with the text sized to fill its space */
   if (mode !== 'times') {
