@@ -29,8 +29,10 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #count{grid-area:count;display:flex;align-items:center;justify-content:space-between;margin:0 -48px;padding:0 48px;background:var(--plum);color:var(--ivory);white-space:nowrap}
 #cLab{font-size:56px;font-weight:700}#cNum{font-size:96px;font-weight:800;color:var(--goldlt);line-height:1}
 #ticker{grid-area:tick;margin:0 -48px;background:var(--goldlt);color:var(--deep);font-size:46px;font-weight:700;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
-#ticker span{padding-left:1920px;animation:t var(--d,30s) linear infinite;will-change:transform}
-@keyframes t{to{transform:translateX(-100%)}}
+#ticker span{display:flex;flex:none;animation:t var(--d,30s) linear infinite;will-change:transform}
+#ticker b,#ticker u{display:block;flex:none;font-weight:700;text-decoration:none;white-space:pre}#ticker b{display:flex;align-items:center}
+#ticker i{flex:none;font-style:normal;font-size:.5em;margin:0 42px}
+@keyframes t{to{transform:translateX(var(--w))}}
 #hero{grid-area:hero;display:none}
 .p{position:relative;display:grid;white-space:nowrap}
 .p .ar{font-family:Kufi;font-weight:600;color:var(--gold);line-height:1.25}
@@ -66,10 +68,10 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .board #cLab{font-size:50px}.board #cNum{font-size:124px}
 .board.both #count{height:160px;gap:2px;padding:10px}.board.both #cNum{font-size:84px}.board.both #cLab{font-size:42px}
 .board #ticker{height:74px;margin-left:0}
-.board #times{display:grid;grid-template-rows:12cqh repeat(5,1fr);background:var(--ivory2)}
+.board #times{display:grid;background:var(--ivory2)}
 .board .hd,.board .p{display:grid;grid-template-columns:36fr 22fr 42fr;align-items:center;padding:0 48px}
-.board .hd{font-size:44px;font-weight:700;background:var(--ivory2);color:var(--gold);height:10cqh}
-.board #times{grid-template-rows:10cqh repeat(5,1fr)}
+.board .hd{font-size:44px;font-weight:700;background:var(--ivory2);color:var(--gold);height:100%}
+.board #times{grid-template-rows:9% repeat(5,minmax(0,1fr))}
 .board .p{border-top:2px solid var(--rule)}
 .board .p.on{background:var(--plum)}
 .board .p .nm{display:grid}

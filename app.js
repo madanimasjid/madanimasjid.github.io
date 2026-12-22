@@ -186,6 +186,8 @@ function draw() {
   if (C.mode === 'both' || (roll && C.mode !== 'message')) msgs.unshift({hello:1, a:'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ', s:'Assalamu alaikum wa rahmatullahi wa barakatuh', t:'Welcome to Madani Masjid'});
   const mode = roll && C.mode !== 'message' ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
   const notes = (D['Flash messages'] || []).filter(x => x['flash message'] && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
+  { const g = (12 - N.getDay()) % 7, over = !g && (day(N, C) || []).some(p => p.ju && at(N, p.j[p.j.length - 1]) < N), F = plus(N, over ? 7 : g), q = day(F, C);
+    if (q) notes.push(`Jumu'ah on ${F.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '')}: ${q[1].j.map(f).join(' and ')}`); }
   put('pal', JSON.stringify(C.pal), () => { for (const [n, c] of Object.entries(C.pal)) document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
   /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
   const sl = busy || (next && next.at - N < 3e5) ? [] : slides(key(N), C); let pic = null;
@@ -251,8 +253,13 @@ function draw() {
       if (items.length > 1 && memo.it !== JSON.stringify(it) && P.animate) for (const e of P.children) e.animate([{opacity:0}, {opacity:1}], 700);
       memo.it = JSON.stringify(it); });
   }
-  const tk = notes.join('   \u25C6   ');
-  put('ticker', tk, () => { $('ticker').classList.toggle('off', !tk); const s = $('ticker').firstElementChild; s.textContent = tk; $('ticker').style.setProperty('--d', (1920 + s.scrollWidth) / 150 + 's'); });
+  /* flash messages: one endless strip, a diamond between each */
+  put('ticker', JSON.stringify([notes, !!document.fonts && document.fonts.status]), () => {
+    const T = $('ticker'), S = T.firstElementChild; T.classList.toggle('off', !notes.length); S.textContent = ''; if (!notes.length) return;
+    const unit = () => { const u = el('b'); for (const t of notes) u.append(el('u', '', t), el('i', '', '\u25C6')); return u; };
+    S.append(unit()); const w = S.firstElementChild.offsetWidth || 1920;
+    for (let k = Math.ceil(1920 / w); k > 0; k--) S.append(unit());
+    S.style.setProperty('--w', -w + 'px'); S.style.setProperty('--d', w / 130 + 's'); });
 }
 
 /* ---------- Run ---------- */
