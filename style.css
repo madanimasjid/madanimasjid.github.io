@@ -229,3 +229,30 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .board #clock .tail i,.rolling #clock .tail i{order:2}
 .board #clock .tail small,.rolling #clock .tail small{order:1;font-size:.24em}
 .board #clock .tail,.rolling #clock .tail{vertical-align:.29em}
+
+/* ---------- Jumu'ah box, above the message panel ---------- */
+#jum{display:none}
+.jbox #jum{grid-area:panel;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;height:212px;background:var(--goldlt);color:var(--plum);text-align:center;white-space:nowrap}
+#jum div{display:flex;align-items:baseline;gap:22px;font-size:46px;line-height:1.1}
+#jumAr{font:600 44px/1.1 Kufi,sans-serif}
+#jumT{display:flex;gap:26px;font-size:104px;font-weight:800;line-height:1}
+#jumT em{font-style:normal}#jumT small{font-size:.36em;font-weight:700;margin-left:.06em}#jumT.two{font-size:72px}
+#jumD{font-size:36px;font-weight:700}
+#stage.jbox #panel{margin-top:234px}
+.board.jbox #jum,.next.jbox #jum{flex-direction:row;gap:26px;height:104px}
+.board #jum div,.next #jum div{font-size:44px}.board #jumT,.next #jumT{font-size:80px}.board #jumT.two,.next #jumT.two{font-size:56px;gap:18px}
+.board #jumD,.next #jumD,.next #jumAr{display:none}
+.board.jbox #jum{margin-top:14px}
+#stage.board.jbox #panel{margin-top:132px}#stage.next.jbox #panel{margin-top:122px}
+
+/* ---------- Prayer times under a slide ---------- */
+#sTimes{display:none}
+#slide.strip{grid-template-rows:minmax(0,1fr) 168px 116px}
+#slide.strip #sTimes{display:grid;grid-template-columns:repeat(5,1fr);background:var(--ivory2);border-top:4px solid var(--gold)}
+#sTimes div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-left:2px solid var(--rule)}
+#sTimes div:first-child{border-left:0}
+#sTimes span{font-size:42px;font-weight:700;line-height:1}
+#sTimes b{display:flex;gap:18px;font-size:92px;color:inherit;line-height:.95}#sTimes b.two{font-size:60px;line-height:1.4}
+#sTimes em{font-style:normal}#sTimes small{font-size:.36em;font-weight:700;margin-left:.06em}
+#sTimes .on{background:var(--plum);color:var(--ivory)}
+#slide.strip #sBody.txt:not(.pic){margin:24px 34px}

@@ -93,7 +93,7 @@ function conf() {
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
     ju1: time(S["jumu'ah first jamaat"], 'zuhr'), ju2: time(S["jumu'ah second jamaat"], 'zuhr'),
     mins: num('phones-off screen (minutes)', 10, 0, 60), juMins: num("phones-off screen at jumu'ah (minutes)", 30, 0, 90),
-    addr: norm(S['masjid address in the message panel']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
+    addr: norm(S['masjid address in the message panel']) !== 'off', juBox: norm(S["jumu'ah box"]) !== 'off', remTimes: norm(S['prayer times under hadith slides']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
     blank: norm(S['during jamaat']).startsWith('blank'), soon: num('countdown before jamaat (minutes)', 5, 0, 30),
     names: norm(S['99 names of allah'] ?? 'message panel'), rem: norm(S['hadith, duas and reminders'] ?? 'full-screen slide'), remSecs: num('seconds for each hadith, dua or name slide', 20, 5, 300),
     ram: date(S['ramadan first day']) && date(S['ramadan last day']) ? {f:date(S['ramadan first day']), t:date(S['ramadan last day'])} : null,
@@ -133,7 +133,7 @@ function loaded(u) {
 /* a slide has words, a picture or both; a picture that will not load is left out */
 function slides(k, C) {
   return (D.Slides || []).filter(x => on(x) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
-    return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:Math.min(300, Math.max(3, parseFloat(x.seconds) || C.slide))}; }).filter(x => x.u || x.h || x.t);
+    return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:Math.min(300, Math.max(3, parseFloat(x.seconds) || C.slide)), tm:!/^(no|off|false|n)$/.test(norm(x['prayer times']))}; }).filter(x => x.u || x.h || x.t);
 }
 
 const hm = t => { const x = new Date(t); return pad(x.getHours()) + ':' + pad(x.getMinutes()); };
@@ -199,7 +199,13 @@ function draw() {
   const bar = C.design === 'arches' || C.mode === 'message', gapTxt = C.design === 'board' && C.mode !== 'both' ? ', ' : '\n';
   const sun = r ? [...(roll ? [] : ['Sunrise ' + f(r[3])]), ...(r[12] ? ['Sunset ' + f(r[12])] : [])] : [], meals = rl ? rl.split(', ') : [];
   const F = day(plus(N, (5 - N.getDay() + 7) % 7), C), ju = F ? "Jumu'ah " + F[1].j.map(f).join(' and ') : '';
-  if (bar) extra = rl ? sun.join('\n') : tom && turn8 ? "Tomorrow's times" : ju;
+  /* the Jumu'ah box above the message panel: this Friday until its last jamaat is over, then next Friday */
+  const box = C.juBox && C.mode === 'both' && !roll; let JF = plus(N, (5 - N.getDay() + 7) % 7), jd = day(JF, C);
+  if (jd && N.getDay() === 5 && N > +at(JF, jd[1].j[jd[1].j.length - 1]) + C.juMins * 6e4) { JF = plus(N, 7); jd = day(JF, C); }
+  if (box && jd) { const js = jd[1].j;
+    put('jumT', js.map(f).join('|'), () => { $('jumT').textContent = ''; $('jumT').className = js.length > 1 ? 'two' : ''; js.forEach(t => $('jumT').append(big(el('em'), t))); });
+    put('jumD', key(JF) === key(N) ? 'Today' : JF.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '')); }
+  if (bar) extra = rl ? sun.join('\n') : tom && turn8 ? "Tomorrow's times" : box ? '' : ju;
   else extra = (rl && turn8 ? meals : sun).join(gapTxt);
   put('extra', extra); $('extra').classList.toggle('fast', !bar && !!rl && !!turn8);
   put('ram', bar ? (rl ? meals : sun).join('      ') : ''); $('ram').classList.toggle('off', !bar || !(rl || sun.length));
@@ -222,12 +228,13 @@ function draw() {
   if (!C.bar) notes.length = 0;
   put('pal', JSON.stringify(C.pal), () => { for (const [n, c] of Object.entries(C.pal)) document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
   /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
-  const own = slides(key(N), C), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s})) : [])];
-  if (C.names.includes('slide')) { const nm = NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', s:C.remSecs, name:1})); if (lib.length) { const m = []; nm.forEach((x, i) => m.push(x, lib[i % lib.length])); lib.splice(0, lib.length, ...m); } else lib.push(...nm); }
+  const own = slides(key(N), C), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
+  if (C.names.includes('slide')) { const nm = NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', s:C.remSecs, name:1, tm:C.remTimes})); if (lib.length) { const m = []; nm.forEach((x, i) => m.push(x, lib[i % lib.length])); lib.splice(0, lib.length, ...m); } else lib.push(...nm); }
   const seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
   const sl = busy || (next && next.at - N < Math.max(5, C.soon) * 6e4) || (tgt && tgt.at - N < 3e5) ? [] : seq; let pic = null;
   if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x; break; } q -= x.s; } }
-  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : ''].join(' '), v => stage.className = v);
+  if (box && mode !== 'both' && bar && !rl) put('extra', ju);
+  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : ''].join(' '), v => stage.className = v);
   $('panel').classList.toggle('off', mode === 'times');
 
   if (!list) {
@@ -267,12 +274,18 @@ function draw() {
   if (soon) { put('soonLab', tgt ? 'Iftar in' : soon.p.en + (soon.i ? ' second' : '') + ' Jamaat in'); put('soonNum', left(soon.at - N)); }
   if (busy) put('quiet', busy.p.en + ' Jamaat in progress', v => stage.querySelector('#quiet h1').textContent = v);
 
+  /* prayer times under a slide, unless switched off for it */
+  const strip = !!(pic && pic.tm && list);
+  if (pic) { $('slide').classList.toggle('strip', strip); }
+  if (strip) put('sTimes', JSON.stringify([list.map(p => [p.en, p.j]), next && next.p.k, next && next.o, !!tom, C.h24]), () => {
+    $('sTimes').textContent = ''; list.forEach(p => { const c = el('div', next && next.p.k === p.k && !!next.o === !!tom ? 'on' : ''), t = el('b', p.j.length > 1 ? 'two' : '');
+      p.j.forEach(x => t.append(big(el('em'), x))); c.append(el('span', '', p.en), t); $('sTimes').append(c); }); });
   if (pic) put('pic', JSON.stringify([pic, !!notes.length, document.fonts && document.fonts.status]), () => {
     const B = $('sBody'), o = B.querySelector('img'), W = $('sText'), hasT = !!(pic.h || pic.t || pic.a);
     B.className = (pic.u ? 'pic' : '') + (hasT ? ' txt' : ''); if (pic.u) { o.referrerPolicy = 'no-referrer'; o.src = pic.u; } else o.removeAttribute('src');
     $('sTitle').textContent = pic.h; $('sTitle').classList.toggle('off', !pic.h); $('sPara').textContent = pic.t; $('sPara').classList.toggle('off', !pic.t);
     $('sAr').textContent = pic.a || ''; $('sAr').classList.toggle('off', !pic.a); $('sRef').textContent = pic.ref || ''; $('sRef').classList.toggle('off', !pic.ref); W.className = pic.name ? 'name' : pic.a ? 'text' : 'ref' in pic ? 'text plain' : '';
-    let z = pic.name ? 150 : pic.u || pic.a ? 96 : 130; do { W.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (W.scrollHeight > W.clientHeight || W.scrollWidth > W.clientWidth)); });
+    let z = pic.name ? strip ? 126 : 150 : pic.u || pic.a ? 96 : 130; do { W.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (W.scrollHeight > W.clientHeight || W.scrollWidth > W.clientWidth)); });
   put('sClock', hhmm); if (next) put('sNext', sayLong || $('cLab').textContent + ' ' + $('cNum').textContent);
 
   /* message and donation, with the text sized to fill its space */
