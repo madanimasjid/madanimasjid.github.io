@@ -256,3 +256,10 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #sTimes em{font-style:normal}#sTimes small{font-size:.36em;font-weight:700;margin-left:.06em}
 #sTimes .on{background:var(--plum);color:var(--ivory)}
 #slide.strip #sBody.txt:not(.pic){margin:24px 34px}
+
+/* ---------- Tasbeeh side by side ---------- */
+#slide #sCols{display:flex;justify-content:center;gap:.9em;padding:0;background:none;color:var(--plum);font-size:1em;white-space:nowrap}
+#sCols div{display:flex;flex-direction:column;align-items:center;gap:.12em}
+#slide #sCols b{font:700 1.15em/1.75 Amiri,serif;color:var(--plum)}
+#sCols span{font-size:.6em;font-weight:800;line-height:1.1}
+#sCols i{font-style:normal;font-weight:800;font-size:.5em;line-height:1;margin-top:.5em;padding:.4em .8em .45em;background:var(--plum);color:var(--goldlt)}
