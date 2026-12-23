@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4d1240">
+<meta name="apple-mobile-web-app-title" content="Madani Masjid">
+<title>Madani Masjid, Wednesbury</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="phone.webmanifest">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Madani Masjid, Wednesbury" width="719" height="900">
+  <p><b id="hijri"></b><span id="greg"></span></p>
+</header>
+<p id="off" hidden>This page is switched off at the moment. Please check the prayer times at the masjid.</p>
+<main>
+  <section id="next" aria-live="off">
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24V21C8 14 22 13 34 9.500C42 7 48 5 50 0C52 5 58 7 66 9.500C78 13 92 14 100 21V24Z"/></svg>
+    <div>
+      <p id="nLab"></p>
+      <span id="nAr" lang="ar"></span>
+      <h1 id="nName"></h1>
+      <strong id="nTime"></strong>
+      <p id="nLeft"></p>
+    </div>
+  </section>
+
+  <section id="urgent"></section>
+
+  <section id="times">
+    <div class="bar">
+      <button id="prev" type="button" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 id="dName"></h2>
+      <button id="fwd" type="button" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <table><thead><tr><th scope="col"><span class="sr">Prayer</span></th><th scope="col">Begins</th><th scope="col">Jamaat</th></tr></thead><tbody id="rows"></tbody></table>
+    <p id="fast"></p>
+    <button id="mBtn" class="wide" type="button" aria-expanded="false" aria-controls="month">Show the whole month</button>
+    <div id="month" hidden>
+      <div class="bar">
+        <button id="mPrev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <h2 id="mName"></h2>
+        <button id="mFwd" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="pick"><button type="button" data-w="j" aria-pressed="true">Jamaat</button><button type="button" data-w="s" aria-pressed="false">Begins</button></div>
+      <table><thead><tr><th scope="col">Date</th><th scope="col">Fajr</th><th scope="col">Zuhr</th><th scope="col">Asr</th><th scope="col">Magh</th><th scope="col">Isha</th></tr></thead><tbody id="mRows"></tbody></table>
+    </div>
+  </section>
+
+  <section id="jum"><div><h2>Jumu'ah</h2><p id="jDay"></p></div><strong id="jTime"></strong><div id="jMore"></div></section>
+  <section id="news"></section>
+  <section id="give" hidden><div id="appeal"></div><a id="gLink" class="wide" target="_blank" rel="noopener">Donate to the masjid</a></section>
+  <section id="dua" hidden><h2 id="dType"></h2><p id="dAr" lang="ar" dir="rtl"></p><p id="dEn"></p><p id="dRef"></p></section>
+</main>
+<footer>
+  <section id="add" hidden><p id="addTxt"></p><button id="addBtn" class="wide" type="button" hidden>Add to home screen</button></section>
+  <p>Madina House, Walsall Street<br>Wednesbury, WS10 9EL</p>
+  <a href="https://www.google.com/maps/search/?api=1&amp;query=Madina+House+Walsall+Street+Wednesbury+WS10+9EL" target="_blank" rel="noopener">Get directions</a>
+</footer>
+<template id="juAr"><svg class="juAr" viewBox="25 -800 2560 1008" role="img" aria-label="الجمعة"><path fill="currentColor" d="M173 0 238 -127H435V0ZM307 0V-200H351V0ZM351 -163 189 -327Q202 -327 225 -328Q248 -329 273 -334Q298 -338 320 -349Q341 -360 351 -379ZM189 0Q144 0 107 -22Q70 -44 48 -82Q25 -119 25 -163Q25 -209 48 -246Q70 -283 108 -305Q145 -327 189 -327Q234 -327 270 -305Q307 -283 329 -246Q351 -209 351 -163Q351 -118 329 -81Q307 -44 270 -22Q234 0 189 0ZM189 -127Q205 -127 215 -138Q225 -148 225 -163Q225 -179 215 -190Q205 -200 189 -200Q173 -200 162 -190Q152 -179 152 -163Q152 -148 162 -138Q173 -127 189 -127ZM395 -127H938V0H395ZM722 -312 745 -273H584L607 -312L723 -109L613 -48L413 -400H917L717 -48L607 -109ZM898 0V-127H1098L1163 0ZM1163 0 1228 -127H1428V0ZM1163 0Q1118 0 1081 -22Q1044 -44 1022 -81Q999 -118 999 -163Q999 -218 1032 -262Q1065 -305 1116 -320Q1131 -324 1142 -336Q1153 -348 1162 -383Q1174 -347 1186 -336Q1197 -325 1212 -319Q1261 -304 1293 -261Q1325 -218 1325 -163Q1325 -118 1303 -81Q1281 -44 1244 -22Q1208 0 1163 0ZM1163 -127Q1179 -127 1189 -138Q1199 -148 1199 -163Q1199 -179 1189 -190Q1179 -200 1163 -200Q1147 -200 1136 -190Q1126 -179 1126 -163Q1126 -148 1136 -138Q1147 -127 1163 -127ZM1575 208Q1551 208 1534 191Q1517 174 1517 150Q1517 126 1534 109Q1551 92 1575 92Q1599 92 1616 109Q1633 126 1633 150Q1633 174 1616 191Q1599 208 1575 208ZM1388 0V-127H1833V0ZM1741 201 1497 -232H1446L1383 -359H1568L1832 114ZM1793 0V-127H2133V0ZM2093 0V-127H2186V-772L2313 -800V-23Q2313 -11 2303 -6Q2293 -1 2283 0Q2273 0 2273 0ZM2585 -58Q2579 -36 2554 -20Q2530 -4 2498 2Q2465 8 2434 1Q2404 -6 2384 -28Q2363 -51 2363 -93V-772L2490 -800V-93Q2490 -71 2501 -60Q2512 -50 2528 -48Q2544 -47 2560 -50Q2576 -54 2585 -58ZM316 -449Q292 -449 276 -466Q258 -483 258 -507Q258 -531 276 -548Q292 -565 316 -565Q340 -565 358 -548Q374 -531 374 -507Q374 -483 358 -466Q340 -449 316 -449ZM144 -449Q120 -449 102 -466Q86 -483 86 -507Q86 -531 102 -548Q120 -565 144 -565Q168 -565 184 -548Q202 -531 202 -507Q202 -483 184 -466Q168 -449 144 -449Z"/></svg></template>
+<script>window.PHONE = {};</script>
+<script src="config.js"></script>
+<script src="timetable.js"></script>
+<script src="app.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

@@ -82,7 +82,7 @@ const pullAll = () => sheet && Object.keys(TABS).forEach(pull);
 /* ---------- Settings ---------- */
 const on = x => !/^(no|off|false|n)$/.test(norm(x.show));      // the Show column; empty means yes
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const me = slug(decodeURIComponent(location.hash.slice(1))) || 'main-hall';
+const me = window.PHONE ? 'phone' : slug(decodeURIComponent(location.hash.slice(1))) || 'main-hall';
 function conf() {
   const S = {}; for (const r of [...D.Settings || [], ...D.Options || []]) S[norm(r.setting)] = r.value;
   const num = (l, def, lo, hi) => { const v = parseFloat(S[l]); return S[l] && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
@@ -200,6 +200,11 @@ function juDetails(JF, C, f) {
   return out;
 }
 
+if (window.PHONE) {
+  Object.assign(window.PHONE, {now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, changes, janazah, juDetails, hijri, longDay, TT, me, sheet:() => D, pull:pullAll});
+  return;
+}
+
 /* ---------- Drawing ---------- */
 const memo = {};
 const put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f(v) : $(id).textContent = v; } };
@@ -211,6 +216,7 @@ function hijri(d) { try {
   return `${+o.day} ${HM[o.month - 1]} ${parseInt(o.year)}`; } catch (e) { return ''; } }
 
 function draw() {
+  if (window.PHONE) return window.PHONE.draw && window.PHONE.draw();          // phone.html draws its own page from the same times and sheet
   const N = now(), C = conf(), today = day(N, C);
   const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm';
   const f = t => bare(t) + ap(t);                       // 1:15pm, for use in words

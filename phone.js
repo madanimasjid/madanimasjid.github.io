@@ -1,0 +1,90 @@
+/* The phone page. Times, sheet and settings all come from app.js, so a change there reaches the TVs and phones together. */
+(() => {
+'use strict';
+const P = window.PHONE, $ = id => document.getElementById(id), {now, key, plus, at, norm, slug, on, within, span} = P;
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const memo = {}, put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f() : $(id).textContent = v; } };
+const days = Object.keys(Object.fromEntries(P.TT)), first = days[0], last = days[days.length - 1];
+let off = 0, mOff = 0, which = 'j', seen = '';
+
+function draw() {
+  const N = now(), C = P.conf(), D = P.sheet();
+  /* Options, "Phone page": Off leaves only the logo and a short line */
+  const shut = (D.Options || []).some(x => norm(x.setting) === 'phone page' && norm(x.value) === 'off');
+  $('off').hidden = !shut; document.querySelector('main').hidden = document.querySelector('footer').hidden = document.querySelector('header p').hidden = shut; if (shut) return;
+  if (seen !== key(N)) { seen = key(N); off = 0; mOff = 0; }
+  const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm', f = t => bare(t) + ap(t);
+  const big = (e, t) => { e.textContent = bare(t); if (!C.h24) e.append(el('small', '', ap(t))); return e; };
+  const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + m % 60 + 'm'; };
+
+  put('hijri', P.hijri(plus(N, C.hijri))); put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', ''));
+
+  /* next Jamaat, or the one going on now */
+  const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of P.day(d, C) || []) p.j.forEach(t => ev.push({p, t, o, at:at(d, t)})); }
+  const next = ev.find(e => e.at > N), busy = ev.filter(e => e.at <= N && N - e.at < 5 * 6e4).pop(), e = busy || next;
+  $('next').hidden = !e;
+  if (e) { put('nLab', busy ? 'Jamaat has started' : e.o ? 'Next Jamaat, tomorrow' : 'Next Jamaat'); put('nName', e.p.en); put('nTime', e.t + C.h24, () => big($('nTime'), e.t));
+    put('nAr', e.p.ar, () => { const a = $('nAr'); a.textContent = ''; if (e.p.ju) a.append($('juAr').content.cloneNode(true)); else a.textContent = e.p.ar; });
+    put('nLeft', busy ? '' : 'in ' + left(e.at - N)); }
+
+  /* one day's times */
+  const d = plus(N, off), list = P.day(d, C), r = P.TT.get(key(d));
+  put('dName', off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}).replace(',', ''));
+  $('prev').disabled = key(d) <= first; $('fwd').disabled = key(d) >= last;
+  put('rows', JSON.stringify([list, r, C.h24, !off && e && !e.o && e.p.k]), () => { const b = $('rows'); b.textContent = ''; if (!list) { const t = el('tr'), c = el('td', '', 'No timetable for this day yet.'); c.colSpan = 3; t.append(c); b.append(t); return; }
+    const sun = (n, t) => { if (!t) return; const x = el('tr', 'sun'), h = el('th', '', n), c = el('td'); h.scope = 'row'; c.append(big(el('span'), t)); x.append(h, c, el('td')); b.append(x); };
+    list.forEach((p, i) => { if (i === 1) sun('Sunrise', r[3]); if (i === 3) sun('Sunset', r[12]);
+      const x = el('tr', !off && e && !e.o && e.p.k === p.k ? 'on' : ''), h = el('th', '', p.en), a = el('td'), c = el('td'); h.scope = 'row'; a.append(big(el('span'), p.st)); p.j.forEach(t => c.append(big(el('em'), t))); x.append(h, a, c); b.append(x); }); });
+  put('fast', list && list[0].sehri ? `Sehri ends ${f(list[0].sehri)}, Iftar ${f(list[3].iftar)}` : '');
+
+  /* the month */
+  if (!$('month').hidden) { const m = new Date(N.getFullYear(), N.getMonth() + mOff, 1), ym = key(m).slice(0, 7), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    put('mName', m.toLocaleDateString('en-GB', {month:'long', year:'numeric'})); $('mPrev').disabled = ym <= first.slice(0, 7); $('mFwd').disabled = ym >= last.slice(0, 7);
+    const all = Array.from({length:n}, (_, i) => P.day(plus(m, i), C));
+    put('mRows', JSON.stringify([ym, which, C.h24, key(N), all]), () => { const b = $('mRows'); b.textContent = ''; all.forEach((q, i) => { const g = plus(m, i); if (!q) return;
+      const x = el('tr', key(g) === key(N) ? 'on' : g.getDay() === 5 ? 'fri' : ''), h = el('th', '', g.toLocaleDateString('en-GB', {weekday:'short'}).slice(0, 3) + ' ' + (i + 1)); h.scope = 'row'; x.append(h);
+      q.forEach(p => { const c = el('td'); (which === 'j' ? p.j : [p.st]).forEach((t, z) => { if (z) c.append(el('br')); c.append(bare(t)); }); x.append(c); }); b.append(x); }); }); }
+
+  /* Jumu'ah: this Friday until its last Jamaat is over */
+  let F = plus(N, (5 - N.getDay() + 7) % 7), q = P.day(F, C);
+  if (q && N.getDay() === 5 && N > +at(F, q[1].j[q[1].j.length - 1]) + C.juMins * 6e4) { F = plus(N, 7); q = P.day(F, C); }
+  $('jum').hidden = !q;
+  if (q) { put('jDay', key(F) === key(N) ? 'Today' : P.longDay(F)); put('jTime', q[1].j.join() + C.h24, () => { $('jTime').textContent = ''; q[1].j.forEach(t => $('jTime').append(big(el('em'), t))); });
+    const inf = C.juInfo ? P.juDetails(F, C, f) : []; put('jMore', inf.map(x => [inf.length > 1 ? x.h : '', x.t, x.s].filter(Boolean).join('\n')).join('\n\n')); }
+
+  /* Janazah and changed times, then announcements and posters */
+  const note = (h, t, u) => { const n = el('article', 'note'); if (u) { const i = el('img'); i.src = u; i.alt = h || 'Poster'; i.referrerPolicy = 'no-referrer'; n.append(i); } if (h) n.append(el('h3', '', h)); if (t) n.append(el('p', '', t)); return n; };
+  const top = [...(C.jan ? P.janazah(N, C, f).map(x => ['Janazah: ' + x.name, [x.when, x.place, x.note].filter(Boolean).join('\n')]) : []),
+    ...(C.chg ? P.changes(N, C, f).map(c => [(c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time') + ' from ' + c.when, c.list.map(x => `${x.en} ${x.now} (was ${x.was})`).join('\n')]) : [])];
+  put('urgent', JSON.stringify(top), () => $('urgent').replaceChildren(...top.map(x => note(...x))));
+  const news = [...P.slides(key(N), C).map(x => [x.h, x.t, x.u]),
+    ...(D.Messages || []).filter(x => on(x) && x.message && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
+  put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(x => note(...x))] : [])));
+
+  /* donations */
+  const ap1 = C.appeal && C.apGoal > 0, m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
+  $('give').hidden = !C.giveUrl && !ap1; $('gLink').hidden = !C.giveUrl; if (C.giveUrl) $('gLink').href = C.giveUrl;
+  put('appeal', ap1 ? JSON.stringify([C.apName, C.apGot, C.apGoal]) : '', () => { const a = $('appeal'); a.textContent = ''; if (!ap1) return; const i = el('i'), b = el('b'); b.style.width = Math.min(100, C.apGot / C.apGoal * 100) + '%'; i.append(b); a.append(el('h2', '', C.apName || 'Appeal'), el('p', '', `${m$(C.apGot)} raised of ${m$(C.apGoal)}`), i); });
+
+  /* one hadith, dua or ayah a day, in the order of the Reminders tab */
+  const ram = C.ram && within(C.ram, key(N)), recs = C.rem === 'off' ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
+  $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
+}
+
+const click = (id, f) => $(id).addEventListener('click', () => { f(); draw(); });
+click('prev', () => off--); click('fwd', () => off++); click('mPrev', () => mOff--); click('mFwd', () => mOff++);
+click('mBtn', () => { const h = $('month').hidden = !$('month').hidden; $('mBtn').setAttribute('aria-expanded', !h); $('mBtn').textContent = h ? 'Show the whole month' : 'Hide the month'; });
+for (const b of document.querySelectorAll('.pick button')) b.addEventListener('click', () => { which = b.dataset.w; for (const o of document.querySelectorAll('.pick button')) o.setAttribute('aria-pressed', o === b); draw(); });
+
+/* adding it to the home screen */
+const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let ask;
+if (!app && ios) { $('add').hidden = false; $('addTxt').textContent = 'To keep this on your phone like an app, tap Share, then Add to Home Screen.'; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (app) return; ask = e; $('add').hidden = $('addBtn').hidden = false; $('addTxt').textContent = 'Keep the prayer times on your phone like an app.'; });
+$('addBtn').addEventListener('click', () => { if (ask) { ask.prompt(); ask = null; $('add').hidden = true; } });
+
+P.draw = draw; draw(); P.pull();
+setInterval(() => { if (!document.hidden) try { draw(); } catch (e) { console.error(e); } }, 1000);
+setInterval(() => { if (!document.hidden) P.pull(); }, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); P.pull(); } });
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

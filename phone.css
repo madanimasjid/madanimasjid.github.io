@@ -1,0 +1,93 @@
+/* The phone page: phone.html. The TV screens use style.css. */
+@font-face{font-family:AS;font-weight:500;font-display:swap;src:url(alegreya-sans-latin-500-normal.woff2)}
+@font-face{font-family:AS;font-weight:700;font-display:swap;src:url(alegreya-sans-latin-700-normal.woff2)}
+@font-face{font-family:AS;font-weight:800;font-display:swap;src:url(alegreya-sans-latin-800-normal.woff2)}
+@font-face{font-family:Amiri;font-weight:700;font-display:swap;src:url(amiri-arabic-700-normal.woff2)}
+@font-face{font-family:Kufi;font-weight:600;font-display:swap;src:url(reem-kufi-arabic-600-normal.woff2)}
+:root{--plum:#4d1240;--gold:#b07800;--goldink:#8a5d00;--goldlt:#f0c564;--ivory:#fffaf0;--ivory2:#f7ecd6;--rule:#b0780055}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font:500 1.125rem/1.4 AS,system-ui,sans-serif;color:var(--plum);background:var(--ivory);max-width:34rem;margin:auto;padding:max(.75rem,env(safe-area-inset-top)) 1rem max(1.5rem,env(safe-area-inset-bottom));font-variant-numeric:lining-nums tabular-nums}
+button,a{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h2{font-size:1.375rem;font-weight:800;line-height:1.2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
+header img{height:5.5rem;width:auto}
+header p{text-align:right}
+header b,header span{display:block}
+header b{font-weight:800;font-size:1.25rem;color:var(--goldink)}
+main>section{margin-bottom:1.75rem}
+
+/* next jamaat, under the masjid's arch */
+#next{text-align:center;color:var(--ivory)}
+#next>svg{display:block;width:100%;height:5.25rem;fill:var(--plum);margin-bottom:-1px}
+#next>div{background:var(--plum);padding:0 1rem 1.25rem}
+#nLab{font-size:1.125rem}
+#nAr{display:block;font:600 2.25rem/1.5 Kufi;color:var(--goldlt)}
+#nAr svg{height:2.1rem;width:auto;margin:.5rem 0 .25rem;vertical-align:middle}
+#nName{font-size:1.75rem;font-weight:800;line-height:1.1}
+#nTime{display:block;font-size:4.5rem;font-weight:800;line-height:1.05}
+#nTime small{font-size:.4em;margin-left:.1em;font-weight:700}
+#nLeft{font-size:1.375rem;font-weight:700;color:var(--goldlt)}
+
+.bar{display:flex;align-items:center;justify-content:space-between;text-align:center}
+.bar button{width:3rem;height:3rem;flex:none}
+.bar button:disabled{opacity:.25;cursor:default}
+.bar svg{width:1.6rem;height:1.6rem;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+table{width:100%;border-collapse:collapse}
+#rows th,#rows td{padding:.55rem .75rem;border-top:1px solid var(--rule);text-align:right;font-size:1.25rem}
+#rows th{text-align:left;font-weight:700}
+#rows td:last-child{font-weight:800;font-size:1.5rem}
+#times thead th{padding:.25rem .75rem;text-align:right;font-weight:500}
+#rows small{font-size:.65em;font-weight:700;margin-left:.08em}
+#rows em{display:block;font-style:normal}
+#rows tr.sun th,#rows tr.sun td{font-size:1.0625rem;font-weight:500;padding-block:.35rem;color:var(--goldink)}
+#rows tr.on{background:var(--ivory2);box-shadow:inset .3rem 0 var(--gold)}
+#fast{font-weight:700;text-align:center;padding:.6rem;background:var(--ivory2)}
+#fast:empty{display:none}
+.wide{display:block;width:100%;padding:.8rem 1rem;text-align:center;text-decoration:none;font-weight:700;font-size:1.1875rem;border:2px solid var(--plum)}
+#mBtn{margin-top:.75rem}
+#month{margin-top:.75rem}
+.pick{display:flex;margin:.25rem 0 .5rem}
+.pick button{flex:1;padding:.55rem;border:2px solid var(--plum);font-weight:700}
+.pick button+button{border-left:0}
+.pick [aria-pressed=true]{background:var(--plum);color:var(--ivory)}
+#month table th,#month table td{padding:.4rem .1rem;text-align:center;border-top:1px solid var(--rule);font-size:1.0625rem;font-weight:500}
+#month thead th{font-weight:700;border:0}
+#month thead th:first-child{text-align:left;padding-left:.4rem}
+#month tbody th{text-align:left;white-space:nowrap;padding-left:.4rem}
+#month tr.fri{background:var(--ivory2)}
+#month tr.on th,#month tr.on td{background:var(--plum);color:var(--ivory);font-weight:700}
+
+#jum{background:var(--goldlt);padding:1rem 1.125rem;display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;align-items:center}
+#jTime{font-size:2.25rem;font-weight:800;line-height:1.05;text-align:right}
+#jTime em{display:block;font-style:normal}
+#jTime small{font-size:.5em}
+#jMore{grid-column:1/-1;white-space:pre-line}
+#jMore:empty{display:none}
+#urgent:empty,#news:empty{display:none}
+.note{border-left:.3rem solid var(--gold);background:var(--ivory2);padding:.9rem 1.125rem;overflow-wrap:anywhere}
+.note+.note{margin-top:.75rem}
+.note h3{font-size:1.25rem;font-weight:800;line-height:1.25}
+.note p{white-space:pre-line}
+.note img{display:block;width:100%;height:auto}
+.note img+*{margin-top:.6rem}
+#news h2{margin-bottom:.6rem}
+#gLink{background:var(--plum);color:var(--ivory)}
+#appeal:not(:empty){margin-bottom:.9rem}
+#appeal i{display:block;height:.8rem;background:var(--ivory2);margin-top:.4rem}
+#appeal i b{display:block;height:100%;background:var(--gold)}
+#dua{text-align:center;border-block:1px solid var(--rule);padding:1.25rem .25rem}
+#dAr{font:700 1.75rem/2 Amiri;margin:.35rem 0}
+#dAr:empty{display:none}
+#dEn{font-size:1.25rem;white-space:pre-line}
+#dRef{color:var(--goldink);margin-top:.35rem}
+footer{text-align:center}
+footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
+#add{margin-bottom:1.75rem;background:var(--ivory2);padding:1rem 1.125rem}
+#addBtn{margin-top:.75rem}
+@media (max-width:350px){#month table th,#month table td{font-size:.9375rem}#nTime{font-size:3.75rem}}
+#off{text-align:center;font-size:1.375rem;font-weight:700;padding:3rem 1rem}
