@@ -263,3 +263,9 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #slide #sCols b{font:700 1.15em/1.75 Amiri,serif;color:var(--plum)}
 #sCols span{font-size:.6em;font-weight:800;line-height:1.1}
 #sCols i{font-style:normal;font-weight:800;font-size:.5em;line-height:1;margin-top:.5em;padding:.4em .8em .45em;background:var(--plum);color:var(--goldlt)}
+/* Jumu'ah box: naskh lettering, clearer than the Kufic for this word */
+#jumAr{font:700 56px/1 Amiri,serif}
+#jum div{align-items:center}
+.jbox #jum{gap:2px}
+#jumAr{position:relative;top:6px}
+.arches #jumT:not(.two){font-size:98px}
