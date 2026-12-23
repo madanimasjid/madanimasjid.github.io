@@ -166,9 +166,13 @@ function hijri(d) { try {
 
 function draw() {
   const N = now(), C = conf(), today = day(N, C);
-  const f = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2);
+  const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm';
+  const f = t => bare(t) + ap(t);                       // 1:15pm, for use in words
+  const big = (e, t) => { e.textContent = bare(t); if (!C.h24) e.append(el('small', '', ap(t))); return e; };
+  /* countdowns are in whole minutes, rounded up */
+  const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + m % 60 + 'm'; };
   const hh = N.getHours();
-  put('clock', f(pad(hh) + ':' + pad(N.getMinutes())) + (C.h24 ? '' : hh < 12 ? 'am' : 'pm'), v => {
+  put('clock', f(pad(hh) + ':' + pad(N.getMinutes())), v => {
     const m = v.match(/^([\d:]+)(\w*)$/); $('clock').textContent = m[1]; if (m[2]) $('clock').append(el('small', '', m[2])); });
   put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}));
   put('hijri', hijri(plus(N, C.hijri)));
@@ -187,14 +191,15 @@ function draw() {
   if (C.design === 'rolling' && C.mode === 'message') C.design = 'arches';
   const roll = C.design === 'rolling';
   const rl = list && list[0].sehri ? `Sehri ends ${f(list[0].sehri)}, Iftar ${f(list[3].iftar)}` : '';
-  let extra = ''; const r = TT.get(key(tom ? plus(N, 1) : N));
-  if (r && !roll) extra = 'Sunrise ' + f(r[3]);
-  if (N.getDay() !== 5 && (roll || Math.floor(N.getSeconds() / 15) % 2)) { const F = day(plus(N, (5 - N.getDay() + 7) % 7), C); if (F) extra = "Jumu'ah " + F[1].j.map(f).join(' and '); }
-  if (tom && Math.floor(N.getSeconds() / 5) % 2 === 0) extra = "Tomorrow's times";
-  const bar = C.design === 'arches' || C.mode === 'message';
-  if (rl && !bar && !(tom && Math.floor(N.getSeconds() / 5) % 3 === 0)) extra = rl;
-  put('extra', extra); $('extra').classList.toggle('fast', extra === rl && !!rl);
-  put('ram', bar ? rl : ''); $('ram').classList.toggle('off', !(rl && bar));
+  /* sunrise and sunset always show: in the bar on Arches, under the date on the other designs */
+  let extra = ''; const r = TT.get(key(tom ? plus(N, 1) : N)), turn8 = Math.floor(N.getSeconds() / 10) % 2;
+  const bar = C.design === 'arches' || C.mode === 'message', gapTxt = C.design === 'board' && C.mode !== 'both' ? ', ' : '\n';
+  const sun = r ? [...(roll ? [] : ['Sunrise ' + f(r[3])]), ...(r[12] ? ['Sunset ' + f(r[12])] : [])] : [], meals = rl ? rl.split(', ') : [];
+  const F = day(plus(N, (5 - N.getDay() + 7) % 7), C), ju = F ? "Jumu'ah " + F[1].j.map(f).join(' and ') : '';
+  if (bar) extra = rl ? sun.join('\n') : tom && turn8 ? "Tomorrow's times" : ju;
+  else extra = (rl && turn8 ? meals : sun).join(gapTxt);
+  put('extra', extra); $('extra').classList.toggle('fast', !bar && !!rl && !!turn8);
+  put('ram', bar ? (rl ? meals : sun).join('      ') : ''); $('ram').classList.toggle('off', !bar || !(rl || sun.length));
 
   const donate = !!C.giveUrl;
   /* everything the message panel takes turns showing */
@@ -230,15 +235,15 @@ function draw() {
     const hi = next && (tom ? next.o === 1 : next.o === 0) ? next.p.k : '';
     const board = C.design === 'board';
     /* width of a time in digits, so the numerals are always as big as they can be */
-    const len = t => (f(t).length - 1) * .535 + .27;
+    const len = t => (bare(t).length - 1) * .535 + .27 + (C.h24 ? 0 : C.design === 'arches' ? .56 : .42);
     const cells = roll ? [list[0], {k:'sun', en:'Sunrise', ar:'الشروق', j:[r[3]]}, ...list.slice(1)] : list;
     put('times', JSON.stringify([C.design, C.h24, hi, cells, !!tom]), () => {
       const T = $('times'); T.textContent = ''; T.style.setProperty('--len', Math.max(...list.flatMap(p => p.j.map(len))));
       if (board) { const h = el('div', 'hd'); h.append(el('span', '', tom ? 'Tomorrow' : ''), el('span', '', 'Begins'), el('span', '', 'Jamaat')); T.append(h); }
       for (const p of cells) {
         const c = el('div', 'p' + (p.k === hi ? ' on' : '') + (p.j[1] ? ' two' : '') + (p.k === 'sun' ? ' sun' : ''));
-        const ar = el('div', 'ar', p.ar), en = el('div', 'en', p.en), jm = el('div', 'jm'), st = el('div', 'st', p.k === 'sun' ? '' : board ? f(p.st) : 'Begins ' + f(p.st));
-        ar.lang = 'ar'; p.j.forEach(t => jm.append(el('em', '', f(t))));
+        const ar = el('div', 'ar', p.ar), en = el('div', 'en', p.en), jm = el('div', 'jm'), st = el('div', 'st', p.k === 'sun' ? '' : board ? '' : 'Begins ' + f(p.st)); if (board) big(st, p.st);
+        ar.lang = 'ar'; p.j.forEach(t => jm.append(big(el('em'), t)));
         if (C.design === 'arches') { c.innerHTML = ARCH; c.append(ar, en, jm, st); }
         else if (board) { const nm = el('div', 'nm'); nm.append(en, ar); c.append(nm, st, jm); }
         else c.append(en, ar, jm, st);
@@ -246,19 +251,18 @@ function draw() {
       }
     });
     if (next) {
-      const s = Math.max(0, Math.round(((tgt || next).at - N) / 1000)), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60);
-      const cd = (H ? H + ':' + pad(M) : M) + ':' + pad(s % 60);
-      const nm = tgt ? tgt.n : next.p.en + (next.p.ram && next.p.k === 'isha' ? ' and Taraweeh' : '') + (next.i ? ' second jamaat' : ' jamaat'), G = tgt || next;
+      const cd = left((tgt || next).at - N);
+      const nm = tgt ? tgt.n : next.p.en + (next.p.ram && next.p.k === 'isha' ? ' and Taraweeh' : '') + (next.i ? ' second Jamaat' : ' Jamaat'), G = tgt || next;
       put('cLab', nm + ((board || roll) && mode !== 'message' ? (roll && G.o ? ' tomorrow in' : ' in') : (G.o ? ' tomorrow' : '') + ' at ' + f(G.t) + ', in')); put('cNum', cd);
       put('hero', nm + G.t + G.o + C.h24, () => {
-        $('heroLab').textContent = (tgt ? 'Ramadan' : next.i ? 'Second jamaat' : 'Next jamaat') + (G.o ? ', tomorrow' : '');
-        $('heroName').textContent = tgt ? tgt.n : next.p.en; $('heroTime').textContent = f(G.t); stage.style.setProperty('--hl', len(G.t)); stage.classList.toggle('longname', !!tgt);
+        $('heroLab').textContent = (tgt ? 'Ramadan' : next.i ? 'Second Jamaat' : 'Next Jamaat') + (G.o ? ', tomorrow' : '');
+        $('heroName').textContent = tgt ? tgt.n : next.p.en; big($('heroTime'), G.t); stage.style.setProperty('--hl', len(G.t)); stage.classList.toggle('longname', !!tgt);
         if (!$('heroIn')) { const i = el('span'); i.id = 'heroIn'; $('heroName').after(i); } });
       put('heroIn', 'in ' + cd);
     } else { put('cLab', 'The timetable ends today'); put('cNum', ''); }
   }
-  if (soon) { const s = Math.max(0, Math.round((soon.at - N) / 1000)); put('soonLab', tgt ? 'Iftar in' : soon.p.en + (soon.i ? ' second' : '') + ' jamaat in'); put('soonNum', Math.floor(s / 60) + ':' + pad(s % 60)); }
-  if (busy) put('quiet', busy.p.en + ' jamaat in progress', v => stage.querySelector('#quiet h1').textContent = v);
+  if (soon) { put('soonLab', tgt ? 'Iftar in' : soon.p.en + (soon.i ? ' second' : '') + ' Jamaat in'); put('soonNum', left(soon.at - N)); }
+  if (busy) put('quiet', busy.p.en + ' Jamaat in progress', v => stage.querySelector('#quiet h1').textContent = v);
 
   if (pic) put('pic', JSON.stringify([pic, !!notes.length, document.fonts && document.fonts.status]), () => {
     const B = $('sBody'), o = B.querySelector('img'), W = $('sText'), hasT = !!(pic.h || pic.t || pic.a);

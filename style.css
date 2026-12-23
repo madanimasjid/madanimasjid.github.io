@@ -197,3 +197,19 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #dates #extra.fast{font-weight:800}
 .longname #heroName{font-size:120px}.next.both.longname #heroName{font-size:84px}
 #sText.plain #sPara{font-size:1.05em}
+
+/* ---------- am and pm ---------- */
+.jm small,.st small,#heroTime small{font-size:.32em;font-weight:700;letter-spacing:0;margin-left:.1em}
+.st small{font-size:.5em}
+#soonNum{font-size:430px}
+
+/* ---------- Sunrise and sunset ---------- */
+#dates #extra{white-space:pre-line}
+#ram{font-size:46px;white-space:pre}
+.arches #cLab,.message #cLab{font-size:48px}
+.arches .jm small{font-size:.27em;margin-left:.06em}
+.board:not(.both) #dates #extra{font-size:42px}
+.arches #dates{white-space:nowrap}
+.arches #dates #extra,.message #dates #extra{white-space:pre;width:max-content;margin-left:auto}
+.arches.both #dates{position:relative}
+#ram{color:var(--goldHi,#f0c661)}
