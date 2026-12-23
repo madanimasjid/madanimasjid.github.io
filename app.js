@@ -57,7 +57,9 @@ const cell = c => { if (!c || c.v == null) return '';
   const v = c.v; let m;
   if (typeof v === 'string' && (m = v.match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+))?/))) return +m[1] < 1901 ? pad(m[4] || 0) + ':' + pad(m[5] || 0) : key(new Date(+m[1], +m[2], +m[3]));
   if (Array.isArray(v)) return pad(v[0]) + ':' + pad(v[1]);
-  return String(c.f && typeof v === 'number' ? c.f : v).trim(); };
+  const s = String(c.f && typeof v === 'number' ? c.f : v).trim();
+  /* some Qur'an files store tanween in a private way that this font draws wrongly */
+  return /\u06e1/.test(s) ? s.replace(/[\u0657\u065e\u0656\u06e1]/g, m => ({'\u0657':'\u064b', '\u065e':'\u064c', '\u0656':'\u064d', '\u06e1':'\u0652'})[m]) : s; };
 let n = 0;
 function pull(tab) {
   const cb = 'mm_cb' + (++n), s = document.createElement('script');
