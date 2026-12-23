@@ -213,3 +213,19 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .arches #dates #extra,.message #dates #extra{white-space:pre;width:max-content;margin-left:auto}
 .arches.both #dates{position:relative}
 #ram{color:var(--goldHi,#f0c661)}
+/* The countdown follows its words, so the bar reads as one sentence */
+.arches #count,.message #count{justify-content:flex-start;gap:22px}
+.arches #cNum,.message #cNum{order:1;font-size:84px}
+.arches #ram,.message #ram{order:2;margin-left:auto}
+.arches #cLab,.message #cLab{font-size:54px}
+/* Seconds on the main clock: in line where there is room, above am/pm on Board and Rolling */
+#clock i{font-style:normal;font-size:.5em;letter-spacing:0}
+#clock i::before{content:":";margin-right:.02em}
+.board #clock .tail,.rolling #clock .tail{display:inline-flex;flex-direction:column;align-items:flex-start;gap:.1em;margin-left:.08em;vertical-align:baseline}
+.board #clock .tail i,.rolling #clock .tail i{font-size:.3em;line-height:.8}
+.board #clock .tail i::before,.rolling #clock .tail i::before{content:none}
+.board #clock .tail small,.rolling #clock .tail small{margin-left:0;line-height:.8;order:2}
+.board #clock .tail,.rolling #clock .tail{flex-direction:column-reverse}
+.board #clock .tail i,.rolling #clock .tail i{order:2}
+.board #clock .tail small,.rolling #clock .tail small{order:1;font-size:.24em}
+.board #clock .tail,.rolling #clock .tail{vertical-align:.29em}

@@ -172,8 +172,10 @@ function draw() {
   /* countdowns are in whole minutes, rounded up */
   const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + m % 60 + 'm'; };
   const hh = N.getHours();
-  put('clock', f(pad(hh) + ':' + pad(N.getMinutes())), v => {
-    const m = v.match(/^([\d:]+)(\w*)$/); $('clock').textContent = m[1]; if (m[2]) $('clock').append(el('small', '', m[2])); });
+  const hhmm = f(pad(hh) + ':' + pad(N.getMinutes()));
+  put('clock', hhmm + ' ' + pad(N.getSeconds()), v => {
+    const m = v.match(/^([\d:]+)(\w*) (\d+)$/), t = el('span', 'tail'); t.append(el('i', '', m[3])); if (m[2]) t.append(el('small', '', m[2]));
+    $('clock').textContent = m[1]; $('clock').append(t); });
   put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}));
   put('hijri', hijri(plus(N, C.hijri)));
 
@@ -187,6 +189,7 @@ function draw() {
   const isha = ev.filter(e => !e.o).pop();
   const tom = isha && N >= isha.end && day(plus(N, 1), C), list = tom || today;
 
+  let sayLong = '';
   /* extra line: sunrise, or the coming Jumu'ah */
   if (C.design === 'rolling' && C.mode === 'message') C.design = 'arches';
   const roll = C.design === 'rolling';
@@ -253,7 +256,7 @@ function draw() {
     if (next) {
       const cd = left((tgt || next).at - N);
       const nm = tgt ? tgt.n : next.p.en + (next.p.ram && next.p.k === 'isha' ? ' and Taraweeh' : '') + (next.i ? ' second Jamaat' : ' Jamaat'), G = tgt || next;
-      put('cLab', nm + ((board || roll) && mode !== 'message' ? (roll && G.o ? ' tomorrow in' : ' in') : (G.o ? ' tomorrow' : '') + ' at ' + f(G.t) + ', in')); put('cNum', cd);
+      sayLong = nm + (G.o ? ' tomorrow' : '') + ' at ' + f(G.t) + ', in ' + cd; put('cLab', mode === 'message' ? nm + (G.o ? ' tomorrow' : '') + ' at ' + f(G.t) + ', in' : nm + ' in'); put('cNum', cd);
       put('hero', nm + G.t + G.o + C.h24, () => {
         $('heroLab').textContent = (tgt ? 'Ramadan' : next.i ? 'Second Jamaat' : 'Next Jamaat') + (G.o ? ', tomorrow' : '');
         $('heroName').textContent = tgt ? tgt.n : next.p.en; big($('heroTime'), G.t); stage.style.setProperty('--hl', len(G.t)); stage.classList.toggle('longname', !!tgt);
@@ -270,7 +273,7 @@ function draw() {
     $('sTitle').textContent = pic.h; $('sTitle').classList.toggle('off', !pic.h); $('sPara').textContent = pic.t; $('sPara').classList.toggle('off', !pic.t);
     $('sAr').textContent = pic.a || ''; $('sAr').classList.toggle('off', !pic.a); $('sRef').textContent = pic.ref || ''; $('sRef').classList.toggle('off', !pic.ref); W.className = pic.name ? 'name' : pic.a ? 'text' : 'ref' in pic ? 'text plain' : '';
     let z = pic.name ? 150 : pic.u || pic.a ? 96 : 130; do { W.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (W.scrollHeight > W.clientHeight || W.scrollWidth > W.clientWidth)); });
-  put('sClock', $('clock').textContent); if (next) put('sNext', $('cLab').textContent + ' ' + $('cNum').textContent);
+  put('sClock', hhmm); if (next) put('sNext', sayLong || $('cLab').textContent + ' ' + $('cNum').textContent);
 
   /* message and donation, with the text sized to fill its space */
   if (mode !== 'times') {
@@ -299,7 +302,7 @@ function draw() {
 /* ---------- Run ---------- */
 function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; }
 addEventListener('resize', fit); addEventListener('hashchange', () => location.reload());
-fit(); draw(); setInterval(() => { try { draw(); } catch (e) { console.error(e); } }, 1000);
+fit(); draw(); (function beat() { setTimeout(() => { try { draw(); } catch (e) { console.error(e); } beat(); }, 1010 - Date.now() % 1000); })();
 pullAll(); setInterval(pullAll, 60000);
 
 /* Keep working without internet, and pick up a new version overnight */
