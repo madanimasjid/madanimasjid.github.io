@@ -3,11 +3,11 @@
 @font-face{font-family:AS;font-weight:800;src:url(alegreya-sans-latin-800-normal.woff2)}
 @font-face{font-family:Amiri;font-weight:700;src:url(amiri-arabic-700-normal.woff2)}
 @font-face{font-family:Kufi;font-weight:600;src:url(reem-kufi-arabic-600-normal.woff2)}
-:root{--ivory:#fffaf0;--ivory2:#f7ecd6;--plum:#4d1240;--plum2:#7c1f60;--deep:#2f0a28;--gold:#b07800;--goldlt:#f0c564;--rule:#b0780055}
+:root{--ink:#4d1240;--onband:#fffaf0;--ongold:#4d1240;--ivory:#fffaf0;--ivory2:#f7ecd6;--plum:#4d1240;--plum2:#7c1f60;--deep:#2f0a28;--gold:#b07800;--goldlt:#f0c564;--rule:#b0780055}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 /* The whole screen is drawn at 1920x1080 and scaled to fit any TV */
-#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--ivory);color:var(--plum);
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:var(--ivory);color:var(--ink);
   font:500 40px/1.1 AS,sans-serif;font-variant-numeric:lining-nums tabular-nums;display:grid;padding:34px 48px 0;column-gap:36px;visibility:hidden}
 #stage.ready{visibility:visible}
 #stage>*{min-width:0;min-height:0}
@@ -22,11 +22,11 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #pin{display:flex;flex-direction:column;align-items:center;gap:.22em;min-width:0;max-width:100%}
 #mLogo{display:none}.rolling #mLogo{display:block}
 #mAr{font:700 1em/1.55 Amiri,serif;color:var(--gold)}#mSmall{font-size:.52em;line-height:1.2;color:var(--gold);font-weight:700}
-.hello #mAr{color:var(--plum);line-height:1.45}
+.hello #mAr{color:var(--ink);line-height:1.45}
 #msg{font-weight:700;line-height:1.14;white-space:pre-line;overflow-wrap:break-word}
 #give{display:flex;flex-direction:column;align-items:center;gap:16px;font-size:36px;font-weight:700}
 #qr{width:300px;height:300px;background:#fff;padding:14px;flex:none}#qr svg{display:block;width:100%;height:100%}
-#count{grid-area:count;display:flex;align-items:center;justify-content:space-between;margin:0 -48px;padding:0 48px;background:var(--plum);color:var(--ivory);white-space:nowrap}
+#count{grid-area:count;display:flex;align-items:center;justify-content:space-between;margin:0 -48px;padding:0 48px;background:var(--plum);color:var(--onband);white-space:nowrap}
 #cLab{font-size:56px;font-weight:700}#cNum{font-size:96px;font-weight:800;color:var(--goldlt);line-height:1}
 #ticker{grid-area:tick;margin:0 -48px;background:var(--goldlt);color:var(--deep);font-size:46px;font-weight:700;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
 #ticker span{display:flex;flex:none;animation:t var(--d,30s) linear infinite;will-change:transform}
@@ -38,7 +38,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .p .ar{font-family:Kufi;font-weight:600;color:var(--gold);line-height:1.25}
 .p .en{font-weight:700}.p .jm{font-weight:800;letter-spacing:-.015em;line-height:.82}
 .p .jm em{font-style:normal;display:block}.p .st{font-weight:500}
-.p.on{color:var(--ivory)}.p.on .ar{color:var(--goldlt)}
+.p.on{color:var(--onband)}.p.on .ar{color:var(--goldlt)}
 
 /* ---------- Design 1: Arches ---------- */
 .arches{grid-template:206px 1fr 116px auto/330px 1fr auto;grid-template-areas:"logo clock dates" "times times times" "count count count" "tick tick tick";row-gap:22px}
@@ -86,7 +86,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .next.both{grid-template:190px 1fr 330px auto/330px 1fr 500px;grid-template-areas:"logo clock dates" "hero hero panel" "times times times" "tick tick tick"}
 .next #clock{font-size:170px}
 .next #ticker{height:74px;margin-top:-24px}
-.next #hero{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-between;background:var(--plum);color:var(--ivory);margin:0 -48px;padding:0 70px;border-bottom:8px solid var(--gold)}
+.next #hero{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-between;background:var(--plum);color:var(--onband);margin:0 -48px;padding:0 70px;border-bottom:8px solid var(--gold)}
 .next.both #hero{margin-right:0;padding:0 40px 0 48px}
 #heroLab,#heroName{display:block}#heroLab{font-size:54px;font-weight:700}
 #heroName{font-size:170px;font-weight:800;line-height:1}
@@ -101,7 +101,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .next .en{font-size:52px}.next .ar{font-size:42px}
 .next .jm{grid-column:1/-1;font-size:min(48cqh,calc(17cqw/var(--len)));margin:16px 0 22px}
 .next .st{grid-column:1/-1;font-size:40px}
-.next .p.on{color:var(--plum);background:var(--ivory2)}.next .p.on .ar{color:var(--gold)}
+.next .p.on{color:var(--ink);background:var(--ivory2)}.next .p.on .ar{color:var(--gold)}
 .next .two .jm{display:flex;gap:.3em;font-size:calc(9.6cqw/var(--len));line-height:1.3}
 
 /* ---------- Design 4: Rolling messages ---------- */
@@ -133,7 +133,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .message #pin{flex:1}.message #qr{width:380px;height:380px}.message #give{font-size:46px;max-width:480px}
 
 /* ---------- Jamaat in progress ---------- */
-#quiet{position:absolute;inset:0;background:var(--deep);color:var(--ivory);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
+#quiet{position:absolute;inset:0;background:var(--deep);color:var(--onband);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
 .inprayer #quiet{display:flex}
 #quiet svg{height:430px;margin-bottom:50px}
 #quiet h1{font-size:130px;font-weight:800;line-height:1}#quiet p{font-size:76px;margin-top:30px;color:var(--goldlt);font-weight:700}
@@ -150,7 +150,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #sBody.txt:not(.pic){border:14px solid var(--gold);margin:34px;background:var(--ivory2)}
 #sTitle{font-size:1em;font-weight:800;line-height:1.05;white-space:pre-line;overflow-wrap:break-word}
 #sPara{font-size:.62em;font-weight:700;line-height:1.25;white-space:pre-line;overflow-wrap:break-word}
-#slide>div{display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:var(--plum);color:var(--ivory);font-size:56px;font-weight:700;white-space:nowrap}
+#slide>div{display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:var(--plum);color:var(--onband);font-size:56px;font-weight:700;white-space:nowrap}
 #slide b{font-size:84px;font-weight:800;color:var(--goldlt);line-height:1}
 
 .board.both #panel{padding:14px 24px;margin:18px 0}
@@ -169,10 +169,10 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .board.both #count{height:158px}
 .board.both #panel{margin:14px 0 20px}
 
-#mSmall{white-space:pre-line}.hello #mSmall{font-size:.72em;color:var(--plum)}.hello #msg{font-size:1.15em;color:var(--gold)}
+#mSmall{white-space:pre-line}.hello #mSmall{font-size:.72em;color:var(--ink)}.hello #msg{font-size:1.15em;color:var(--gold)}
 
 /* ---------- Phone picture ---------- */
-.ph rect{fill:var(--deep);stroke:var(--ivory);stroke-width:4}.ph .scr{fill:var(--ivory)}.ph circle{fill:var(--ivory)}
+.ph rect{fill:var(--deep);stroke:var(--onband);stroke-width:4}.ph .scr{fill:var(--onband)}.ph circle{fill:var(--onband)}
 .ban{fill:none;stroke:#d3202f;stroke-width:9;stroke-linecap:round}
 #mPic svg{display:block;height:2.6em;margin:0 auto .1em}
 #mPic .ph rect{stroke:none}
@@ -180,7 +180,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 /* ---------- Countdown before jamaat, and the blank screen ---------- */
 #soon,#blank{position:absolute;inset:0;z-index:5;display:none}
 .blank #blank{display:block;background:#000}
-.soon #soon{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--plum);color:var(--ivory);text-align:center}
+.soon #soon{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--plum);color:var(--onband);text-align:center}
 #soonLab{font-size:120px;font-weight:800;line-height:1}#soonNum{font-size:520px;font-weight:800;line-height:.86;color:var(--goldlt);letter-spacing:-.02em;margin:26px 0 40px}
 #soon div{display:flex;align-items:center;gap:40px;font-size:66px;font-weight:700}#soon svg{height:170px}
 
@@ -189,11 +189,11 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #sText.text #sTitle{font-size:.5em;color:var(--gold)}#sText.text #sPara{font-size:.56em}#sText.text{padding:20px 90px;gap:.2em}
 #sText.name{gap:0;padding:10px 80px}#sText.name #sAr{font-size:1.7em;line-height:1.75;order:-1}#sText.name #sTitle{font-size:.72em}#sText.name #sPara{font-size:.5em}#sText.name #sRef{font-size:.24em;margin-top:.7em}
 #mHead{font-size:.62em;font-weight:800;color:var(--gold);line-height:1.1}
-.name #mAr{font-size:1.5em;line-height:1.75;color:var(--plum)}.name #mSmall{font-size:.68em;color:var(--plum)}.name #msg{color:var(--gold);font-size:.85em}
+.name #mAr{font-size:1.5em;line-height:1.75;color:var(--ink)}.name #mSmall{font-size:.68em;color:var(--ink)}.name #msg{color:var(--gold);font-size:.85em}
 .name #pin{gap:.05em}
 
 /* ---------- Ramadan ---------- */
-#ram{font-size:54px;font-weight:800;color:var(--ivory)}
+#ram{font-size:54px;font-weight:800;color:var(--onband)}
 #dates #extra.fast{font-weight:800}
 .longname #heroName{font-size:120px}.next.both.longname #heroName{font-size:84px}
 #sText.plain #sPara{font-size:1.05em}
@@ -232,7 +232,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 
 /* ---------- Jumu'ah box, above the message panel ---------- */
 #jum{display:none}
-.jbox #jum{grid-area:panel;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;height:212px;background:var(--goldlt);color:var(--plum);text-align:center;white-space:nowrap}
+.jbox #jum{grid-area:panel;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;height:212px;background:var(--goldlt);color:var(--ongold);text-align:center;white-space:nowrap}
 #jum div{display:flex;align-items:baseline;gap:22px;font-size:46px;line-height:1.1}
 #jumAr{font:600 44px/1.1 Kufi,sans-serif}
 #jumT{display:flex;gap:26px;font-size:104px;font-weight:800;line-height:1}
@@ -254,13 +254,13 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #sTimes span{font-size:42px;font-weight:700;line-height:1}
 #sTimes b{display:flex;gap:18px;font-size:92px;color:inherit;line-height:.95}#sTimes b.two{font-size:60px;line-height:1.4}
 #sTimes em{font-style:normal}#sTimes small{font-size:.36em;font-weight:700;margin-left:.06em}
-#sTimes .on{background:var(--plum);color:var(--ivory)}
+#sTimes .on{background:var(--plum);color:var(--onband)}
 #slide.strip #sBody.txt:not(.pic){margin:24px 34px}
 
 /* ---------- Tasbeeh side by side ---------- */
-#slide #sCols{display:flex;justify-content:center;gap:.9em;padding:0;background:none;color:var(--plum);font-size:1em;white-space:nowrap}
+#slide #sCols{display:flex;justify-content:center;gap:.9em;padding:0;background:none;color:var(--ink);font-size:1em;white-space:nowrap}
 #sCols div{display:flex;flex-direction:column;align-items:center;gap:.12em}
-#slide #sCols b{font:700 1.15em/1.75 Amiri,serif;color:var(--plum)}
+#slide #sCols b{font:700 1.15em/1.75 Amiri,serif;color:var(--ink)}
 #sCols span{font-size:.6em;font-weight:800;line-height:1.1}
 #sCols i{font-style:normal;font-weight:800;font-size:.5em;line-height:1;margin-top:.5em;padding:.4em .8em .45em;background:var(--plum);color:var(--goldlt)}
 /* Jumu'ah in Arabic: drawn from the same letters as the other prayer names */
@@ -271,3 +271,148 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .arches #jumT:not(.two){font-size:98px}
 .arches .p .ar svg.juAr{position:static;display:inline-block;inset:auto;width:2.56em;height:1.008em}
 .arches .p .ar svg.juAr path{fill:currentColor;stroke:none}
+
+/* ---------- Dark themes ---------- */
+.dark #logo,.dark #mLogo{background:#fffaf0;padding:12px 16px;border-radius:14px;width:auto;justify-self:start}
+.dark .board #logo,.dark .mihrab #logo{justify-self:center}
+.dark #mPic .ph rect{stroke:var(--onband)}
+
+/* ---------- Shared by the newer designs ---------- */
+#art{display:none}
+.mihrab #art,.sunpath #art,.dial #art,.daynight.none{display:block}
+.message #art{display:none!important}
+#stage:not(.message) #art{pointer-events:none}
+.mihrab #ticker,.sunpath #ticker,.dial #ticker,.daynight #ticker{height:74px}
+
+/* ---------- Design 5: Mihrab ---------- */
+.mihrab{grid-template:180px 1fr auto/1fr 560px 760px;grid-template-areas:"logo dates mid" "times times mid" "tick tick tick"}
+.mihrab.both{grid-template:190px 1fr auto/600px 1fr 500px;grid-template-areas:"logo mid dates" "times mid panel" "tick tick tick"}
+#stage.mihrab{row-gap:24px;padding-top:28px}
+.mihrab #art{grid-area:mid;margin-bottom:-24px;position:relative}
+.mihrab #art svg{display:block;width:100%;height:100%;overflow:visible}
+.mihrab #art .o{fill:var(--plum)}.mihrab #art .i{fill:none;stroke:var(--goldlt);stroke-width:4;vector-effect:non-scaling-stroke}
+.mihrab #clock{grid-area:mid;align-self:center;font-size:236px;color:var(--onband);margin-top:-40px;position:relative}
+.mihrab.both #clock{font-size:220px}
+.mihrab #clock small{color:var(--goldlt)}
+.mihrab #clock .tail{display:flex;justify-content:center;align-items:baseline;gap:18px;margin-top:34px}
+.mihrab #clock .tail i{font-size:.36em}.mihrab #clock .tail i::before{content:none}.mihrab #clock .tail small{margin:0;font-size:.3em}
+.mihrab #count{grid-area:mid;align-self:end;position:relative;background:none;margin:0 0 6px;padding:0;flex-direction:column;justify-content:center;gap:4px}
+.mihrab #cLab{font-size:50px}.mihrab #cNum{font-size:116px}
+.mihrab #dates{align-self:center;font-size:38px;white-space:nowrap}
+.mihrab.both #logo{justify-self:start}
+.mihrab #times{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));margin-bottom:4px}
+.mihrab .p{grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto 1fr;align-items:center;border-top:3px solid var(--gold);padding:0 26px 0 24px;column-gap:24px}
+.mihrab .p.on{background:var(--plum);border-color:var(--plum)}.mihrab .p.on+.p{border-color:transparent}
+.mihrab .en{grid-area:2/1;font-size:58px;line-height:1}.mihrab .en,.mihrab .ar{padding:0}
+.mihrab .ar{grid-area:3/1;font-size:36px;line-height:1.15}.mihrab .st{grid-area:3/2;justify-self:end;font-size:34px}
+.mihrab .jm{grid-area:1/2/3/3;justify-self:end;align-self:end;font-size:min(13.5cqh,calc(48cqw/var(--len)));line-height:.95}
+.mihrab .two .jm{display:flex;gap:.3em;font-size:62px;line-height:1.3}
+.mihrab:not(.both) .en{font-size:72px}.mihrab:not(.both) .ar{font-size:44px}.mihrab:not(.both) .st{font-size:42px}
+.mihrab:not(.both) .jm{font-size:14.5cqh}.mihrab:not(.both) .two .jm{font-size:96px}
+
+/* ---------- Design 6: Sun path ---------- */
+.sunpath{grid-template:200px 1fr 116px auto/330px 1fr auto;grid-template-areas:"logo clock dates" "times times times" "count count count" "tick tick tick";row-gap:20px}
+.sunpath.both{grid-template:200px 1fr 116px auto/330px 1fr 460px;grid-template-areas:"logo clock dates" "times times panel" "count count count" "tick tick tick"}
+.sunpath #count{margin-bottom:-20px;justify-content:flex-start;gap:22px}
+.sunpath #cLab{font-size:54px}.sunpath #cNum{order:1;font-size:84px}.sunpath #ram{order:2;margin-left:auto}
+.sunpath #dates{white-space:nowrap}.sunpath #dates #extra{white-space:pre;width:max-content;margin-left:auto}
+.sunpath #art{grid-area:times;align-self:start;height:45%;position:relative;z-index:1}
+.sunpath #art>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sunpath #art .day{fill:var(--goldlt);opacity:.42}.dark .sunpath #art .day{opacity:.2}
+.sunpath #art .ln{fill:none;stroke:var(--gold);stroke-width:6;vector-effect:non-scaling-stroke}
+.sunpath #art .hz{fill:none;stroke:var(--gold);stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:3 12;stroke-linecap:round}
+.sunpath .dot{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:var(--ivory);border:6px solid var(--ink)}
+#orb{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;background:var(--ivory)}
+#orb span{display:block}#orb .m,#orb.night .s{display:none}#orb.night .m{display:block}
+#orb svg{display:block;width:100%;height:100%}#orb .s svg path{stroke:var(--gold);stroke-width:6;stroke-linecap:round;fill:none}#orb .s .f{fill:var(--goldlt);stroke:var(--gold);stroke-width:6}#orb .m .f{fill:var(--ink)}#orb .m svg{padding:16px}
+.sunpath #times{display:grid;grid-template-columns:repeat(5,1fr)}
+.sunpath .p{justify-items:center;align-content:center;margin-top:47cqh;grid-template-columns:auto;padding:0 4px}
+.sunpath .p.on{background:var(--plum)}
+.sunpath .ar{font-size:min(3.300cqw,7.500cqh);line-height:1.15}.sunpath .en{font-size:min(4cqw,10cqh);line-height:1.05;margin-bottom:2.500cqh}
+.sunpath .jm{font-size:min(calc(20.500cqw/var(--len)),20cqh);margin-bottom:3cqh}.sunpath .jm small{font-size:.27em;margin-left:.06em}
+.sunpath .st{font-size:min(2.600cqw,7cqh)}
+.sunpath .two .jm{font-size:min(calc(15cqw/var(--len)),11.500cqh);line-height:.95;margin-bottom:2cqh}
+
+/* ---------- Design 7: Round clock ---------- */
+.dial{grid-template:166px auto auto 1fr 276px auto/600px 1fr;grid-template-areas:"art logo" "art clock" "art dates" "art count" "times times" "tick tick"}
+.dial.both{grid-template-columns:600px 1fr 480px;grid-template-areas:"art logo panel" "art clock panel" "art dates panel" "art count panel" "times times times" "tick tick tick"}
+#stage.dial{padding-top:26px;row-gap:16px}
+.dial #art{grid-area:art;align-self:center}
+.dial #art svg{display:block;width:600px;height:600px}
+.dial .rim{fill:var(--plum)}.dial .face{fill:var(--ivory2);stroke:var(--goldlt);stroke-width:2.500}
+.dial .tk{stroke:var(--gold);stroke-width:1}.dial .tk.h{stroke:var(--ink);stroke-width:3}
+.dial #art text{font:800 21px AS,sans-serif;text-anchor:middle;fill:var(--ink)}
+.dial .hd1,.dial .hd2,.dial .hd3{stroke:var(--ink);stroke-linecap:round}.dial .hd1{stroke-width:7}.dial .hd2{stroke-width:4.500}.dial .hd3{stroke:var(--gold);stroke-width:1.600}
+.dial .pin{fill:var(--gold)}.dial .nx{fill:var(--goldlt)}
+.dial #logo{justify-self:center;object-position:center}
+.dial #clock{font-size:196px;margin-top:8px}
+.dial:not(.both) #clock{font-size:260px}
+.dial #clock .tail{display:inline-flex;flex-direction:column-reverse;align-items:flex-start;gap:.1em;margin-left:.08em;vertical-align:.29em}
+.dial #clock .tail i{font-size:.3em;line-height:.8;order:2}.dial #clock .tail i::before{content:none}.dial #clock .tail small{order:1;font-size:.26em;line-height:.8;margin:0}
+.dial #dates{text-align:center;font-size:36px;line-height:1.18}.dial #dates b{font-size:44px}
+.dial #count{margin:4px 0 0;padding:0 30px;flex-direction:row;justify-content:center;gap:22px;align-self:stretch}
+.dial #cLab{font-size:42px}.dial #cNum{font-size:70px}
+.dial:not(.both) #cLab{font-size:60px}.dial:not(.both) #cNum{font-size:110px}
+.dial #times{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:0 -48px;border-top:6px solid var(--gold);background:var(--ivory2)}
+.dial .p{align-content:center;justify-items:center;border-left:2px solid var(--rule);grid-template-columns:auto auto;column-gap:18px;justify-content:center;align-items:baseline}
+.dial .p:first-child{border:0}.dial .p.on{background:var(--plum)}
+.dial .en{font-size:54px}.dial .ar{font-size:42px}
+.dial .jm{grid-column:1/-1;justify-self:center;font-size:min(46cqh,calc(16.500cqw/var(--len)));margin:12px 0 16px}
+.dial .st{grid-column:1/-1;justify-self:center;font-size:38px}
+.dial .two .jm{display:flex;gap:.3em;font-size:calc(9.400cqw/var(--len));line-height:1.3}
+.dial #ticker{margin-top:-16px}
+
+/* ---------- Design 8: Day to night ---------- */
+.daynight{grid-template:240px auto auto 1fr auto/1fr 660px;grid-template-areas:"times logo" "times clock" "times dates" "times count" "tick tick"}
+.daynight.both{grid-template:190px auto minmax(0,1fr) 150px auto/1fr 270px 400px;grid-template-areas:"times logo dates" "times clock clock" "times panel panel" "times count count" "tick tick tick"}
+#stage.daynight{padding:0 48px 0 0;column-gap:0}
+.daynight #times{display:grid;grid-template-columns:repeat(5,1fr);margin-right:36px}
+.daynight .p{justify-items:center;align-content:end;padding-bottom:7cqh;color:var(--tl)}
+.daynight .p:nth-child(1){background:var(--t1)}.daynight .p:nth-child(2){background:var(--t2)}.daynight .p:nth-child(3){background:var(--t3)}.daynight .p:nth-child(4){background:var(--t4);color:var(--td)}.daynight .p:nth-child(5){background:var(--t5);color:var(--td)}
+.daynight .p .ar{color:inherit}
+.daynight .p.on{background:var(--goldlt);color:var(--ongold)}
+.daynight .ic{align-self:start;margin-bottom:auto}
+.daynight .ic svg{width:15cqw;height:15cqw;display:block}
+.daynight .ic path,.daynight .ic circle{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.daynight .ic .f{fill:currentColor}
+.daynight .p{grid-template-rows:1fr auto auto auto auto;padding-top:9cqh}
+.daynight .ar{font-size:4.600cqw;line-height:1.3}.daynight .en{font-size:4.600cqw;margin-bottom:3cqh}
+.daynight .jm{font-size:calc(18.600cqw/var(--len));margin-bottom:3cqh}
+.daynight .st{font-size:2.900cqw}
+.daynight .two .jm{font-size:calc(16cqw/var(--len));line-height:.98}
+.daynight #logo{margin-top:26px;height:calc(100% - 26px);justify-self:center;object-position:center}
+.daynight.both #logo{justify-self:start}
+.daynight #clock{font-size:236px;margin:38px 0 32px}
+.daynight #clock .tail{display:inline-flex;flex-direction:column-reverse;align-items:flex-start;gap:.1em;margin-left:.08em;vertical-align:.29em}
+.daynight #clock .tail i{font-size:.3em;line-height:.8;order:2}.daynight #clock .tail i::before{content:none}.daynight #clock .tail small{order:1;font-size:.22em;line-height:.8;margin:0}
+.daynight #dates{text-align:center}.daynight.both #dates{font-size:36px;text-align:right;margin-top:26px}.daynight.both #dates b{font-size:42px}
+.daynight #count{margin:20px -48px 0 -36px;padding:0 24px;flex-direction:column;justify-content:center;gap:2px}
+.daynight #cLab{font-size:44px}.daynight #cNum{font-size:86px}
+.daynight:not(.both) #cLab{font-size:60px}.daynight:not(.both) #cNum{font-size:150px}
+.daynight #ticker{margin:0 -48px 0 0}
+.daynight.jbox #jum{flex-direction:row;gap:26px;height:104px}.daynight #jum div{font-size:44px}.daynight #jumT{font-size:80px}.daynight #jumT.two{font-size:56px;gap:18px}.daynight #jumD{display:none}
+#stage.daynight.jbox #panel{margin-top:122px}
+.mihrab .jm{font-size:min(11cqh,calc(46cqw/var(--len)))}.mihrab:not(.both) .jm{font-size:12cqh}
+.dial.both #count{flex-direction:column;gap:0;padding:0 16px}.dial.both #cLab{font-size:38px}.dial.both #cNum{font-size:72px}
+.dial:not(.both) #clock{font-size:236px;margin-top:0}.dial:not(.both) #cLab{font-size:52px}.dial:not(.both) #cNum{font-size:92px}
+.mihrab #clock,.mihrab #count{z-index:1}
+.daynight.both #cNum{font-size:80px}.daynight.both #cLab{font-size:40px}.daynight.both #count{gap:0}
+.mihrab.both #clock{font-size:196px}.mihrab #clock{margin-top:-10px}
+.mihrab #clock .tail{display:inline-flex;flex-direction:column-reverse;align-items:flex-start;justify-content:flex-start;gap:.1em;margin:0 0 0 .08em;vertical-align:.29em}
+.mihrab #clock .tail i{font-size:.3em;line-height:.8;order:2}.mihrab #clock .tail small{order:1;font-size:.24em;line-height:.8}
+
+/* ---------- Jumu'ah box with its date, on the designs with a shallow panel ---------- */
+#stage:is(.board,.next,.daynight,.rolling).jbox #jum{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:34px;row-gap:0;height:112px;align-items:center}
+:is(.board,.next,.daynight,.rolling) #jum div{grid-area:1/1;font-size:42px;gap:16px}
+:is(.board,.next,.daynight,.rolling) #jumAr{display:block;font-size:42px}
+:is(.board,.next,.daynight,.rolling) #jumD{display:block;grid-area:2/1;font-size:34px}
+:is(.board,.next,.daynight,.rolling) #jumT{grid-area:1/2/3/3;font-size:88px}
+:is(.board,.next,.daynight,.rolling) #jumT.two{flex-direction:column;gap:0;font-size:52px;line-height:.98}
+.next #jumT{font-size:72px}.next #jum div,.next #jumAr{font-size:37px}.next #jumD{font-size:31px}.next.jbox #jum{column-gap:20px!important}
+#stage.board.jbox #panel{margin-top:138px}#stage.next.jbox #panel,#stage.daynight.jbox #panel{margin-top:128px}
+#stage.rolling.jbox #panel{margin-top:112px;padding-top:14px;padding-bottom:14px}
+.rolling.jbox #jum{margin-left:2px;width:100%}
+.rolling.jbox .hello #mLogo{height:150px}
+/* donation code in the smaller panels */
+.both.jbox #qr{width:200px;height:200px;padding:11px}.both.jbox #give{gap:10px;font-size:34px}
+.mihrab.both.jbox #qr{width:300px;height:300px}
+.board.both.jbox #qr,.next.both.jbox #qr{width:150px;height:150px;padding:9px}.board.both.jbox #give,.next.both.jbox #give{font-size:30px;gap:6px}
