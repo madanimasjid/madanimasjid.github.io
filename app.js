@@ -47,7 +47,7 @@ function span(a, b) { const f = date(a), t = date(b); if ((norm(a) && !f) || (no
 const within = (s, k) => s && (!s.f || s.f <= k) && (!s.t || s.t >= k);
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name'};
+const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date'};
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
@@ -95,7 +95,11 @@ function conf() {
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
     ju1: time(S["jumu'ah first jamaat"], 'zuhr'), ju2: time(S["jumu'ah second jamaat"], 'zuhr'),
     mins: num('phones-off screen (minutes)', 10, 0, 60), juMins: num("phones-off screen at jumu'ah (minutes)", 30, 0, 90),
-    addr: norm(S['masjid address in the message panel']) !== 'off', juBox: norm(S["jumu'ah box"]) !== 'off', after: norm(S['duas after jamaat']) !== 'off', remTimes: norm(S['prayer times under hadith slides']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
+    addr: norm(S['masjid address in the message panel']) !== 'off', juBox: norm(S["jumu'ah box"]) !== 'off', after: norm(S['duas after jamaat']) !== 'off',
+    chg: norm(S['jamaat change notice']) !== 'off', chgDays: num('jamaat change notice (days before)', 2, 0, 14), jan: norm(S['janazah notices']) !== 'off', juInfo: norm(S["jumu'ah details"]) !== 'off',
+    stop: norm(S['no salah notice']) === 'on', stopRise: num('no salah: minutes after sunrise', 15, 0, 60), stopZaw: num('no salah: minutes before zuhr begins', 10, 0, 60), stopSet: num('no salah: minutes before sunset', 15, 0, 60),
+    night: norm(S['dark screen overnight']) !== 'off', nightOn: num('dark screen starts (minutes after isha jamaat)', 60, 0, 300), nightOff: num('dark screen ends (minutes before fajr begins)', 30, 0, 240),
+    appeal: norm(S['appeal bar']) !== 'off', apName: S['appeal name'] || '', apGoal: parseFloat(String(S['appeal target (£)'] || '').replace(/[^\d.]/g, '')) || 0, apGot: parseFloat(String(S['appeal raised so far (£)'] || '').replace(/[^\d.]/g, '')) || 0, remTimes: norm(S['prayer times under hadith slides']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
     blank: norm(S['during jamaat']).startsWith('blank'), soon: num('countdown before jamaat (minutes)', 5, 0, 30),
     names: norm(S['99 names of allah'] ?? 'message panel'), rem: norm(S['hadith, duas and reminders'] ?? 'full-screen slide'), remSecs: num('seconds for each hadith, dua or name slide', 20, 5, 300),
     ram: date(S['ramadan first day']) && date(S['ramadan last day']) ? {f:date(S['ramadan first day']), t:date(S['ramadan last day'])} : null,
@@ -162,6 +166,38 @@ function day(d, C) {
   });
 }
 
+/* ---------- Notices worked out by the screen ---------- */
+const longDay = d => d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '');
+/* a jamaat time that is about to change, or changed today */
+function changes(N, C, f) {
+  const out = [], inRam = d => C.ram && within(C.ram, key(d)), get = (d, k) => (day(d, C) || []).find(p => p.k === k);
+  for (let i = 0; i <= C.chgDays; i++) { const d = plus(N, i), list = [];
+    for (const k of ['fajr', 'zuhr', 'asr', 'isha']) { const p = get(d, k); if (!p) continue;
+      let b = plus(d, p.ju ? -7 : -1); if (k === 'zuhr' && !p.ju && b.getDay() === 5) b = plus(b, -1);
+      const q = get(b, k); if (!q || q.j.join() === p.j.join() || (k === 'fajr' && inRam(d) && inRam(b)) || (!i && at(d, p.j[p.j.length - 1]) <= N)) continue;      // in Ramadan Fajr moves every day
+      list.push({en:p.en, now:p.j.map(f).join(' and '), was:q.j.map(f).join(' and ')}); }
+    if (list.length) out.push({when:!i ? 'today' : i === 1 ? 'tomorrow' : longDay(d), list}); }
+  return out;
+}
+const INNA = 'إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ';
+/* a janazah stays up until an hour after its time, or to the end of its day */
+function janazah(N, C, f) {
+  return (D.Janazah || []).filter(x => on(x) && x.name).map(x => { const k = date(x.date), t = time(x.time, 'zuhr'), w = norm(x.time);
+    let end = Infinity; if (k) { const [y, m, dd] = k.split('-').map(Number), d = new Date(y, m - 1, dd), p = (day(d, C) || []).find(p => w.includes(p.k) || (p.ju && w.includes('jumu')));
+      end = t ? +at(d, t) + 36e5 : p ? +at(d, p.j[p.j.length - 1]) + 45e5 : +plus(d, 1); }
+    const when = [k ? k === key(N) ? 'Today' : k === key(plus(N, 1)) ? 'Tomorrow' : longDay(new Date(k + 'T12:00')) : x.date, t ? f(t) : String(x.time || '').replace(/^After /, 'after ')].filter(Boolean).join(', ');
+    return {end, name:x.name, when:when.charAt(0).toUpperCase() + when.slice(1), place:x.place || '', note:x.notes || ''}; }).filter(x => N < x.end);
+}
+/* khatib, topic and times for the coming Jumu'ah; a row without a date is for every week */
+function juDetails(JF, C, f) {
+  const k = key(JF), rows = (D.Jumuah || []).filter(on), out = [];
+  for (const w of ['first', 'second']) { const o = {}; for (const pass of [0, 1]) for (const x of rows) { if (pass ? date(x.date) !== k : norm(x.date)) continue; if ((norm(x.jamaat).startsWith('second') ? 'second' : 'first') !== w) continue; for (const [a, b] of Object.entries(x)) if (b && a !== 'show' && a !== 'date') o[a] = b; }
+    const t = v => { const q = time(v, 'zuhr'); return q ? f(q) : v; }, times = [o['bayan starts'] && 'Bayan ' + t(o['bayan starts']), o['khutbah starts'] && 'Khutbah ' + t(o['khutbah starts'])].filter(Boolean);
+    const top = o.khatib || o.topic || '', rest = [o.khatib ? o.topic : '', o.language].filter(Boolean);
+    if (top || times.length) out.push({h:"Jumu'ah" + (w === 'second' ? ', second Jamaat' : ''), t:top || times.join('\n'), s:[...rest, ...(top ? [times.join(', ')] : [])].filter(Boolean).join('\n'), p:(top ? times : rest).join('\n')}); }
+  return out;
+}
+
 /* ---------- Drawing ---------- */
 const memo = {};
 const put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f(v) : $(id).textContent = v; } };
@@ -221,6 +257,15 @@ function draw() {
   put('extra', extra); $('extra').classList.toggle('fast', !bar && /Sehri|Tomorrow/.test(extra));
   put('ram', bar ? (rl ? meals : sun).join('      ') : ''); $('ram').classList.toggle('off', !bar || !(rl || sun.length));
 
+  /* notices the screen adds by itself */
+  const chg = C.chg ? changes(N, C, f) : [], jz = C.jan ? janazah(N, C, f) : [], from = c => 'From ' + c.when;
+  const T0 = TT.get(key(N)); let stop = null;
+  if (C.stop && T0) for (const [a, b] of [[+at(N, T0[3]), +at(N, T0[3]) + C.stopRise * 6e4], [+at(N, T0[4]) - C.stopZaw * 6e4, +at(N, T0[4])], [+at(N, T0[12] || T0[8]) - C.stopSet * 6e4, +at(N, T0[8])]]) if (N >= a && N < b) stop = f(hm(b));
+  const inf = C.juInfo && jd && (JF - N) / 864e5 < 2.5 ? juDetails(JF, C, f) : [];
+  const urgent = [...jz.map(x => ({h:'Janazah', t:x.name, s:[x.when, x.place].filter(Boolean).join('\n'), info:1})),
+    ...chg.map(c => ({h:c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time', t:c.list.map(x => x.en + ' ' + x.now).join('\n'), s:from(c) + (c.list.length === 1 ? '\nWas ' + c.list[0].was : ''), info:1}))];
+  const money = v => '£' + Math.round(v).toLocaleString('en-GB');
+
   const donate = !!C.giveUrl;
   /* everything the message panel takes turns showing */
   const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
@@ -233,24 +278,36 @@ function draw() {
     if (rl) msgs.unshift({h:'Ramadan ' + hijri(plus(tom ? plus(N, 1) : N, C.hijri)).replace(/ .*/, ''), t:`Sehri ends ${f(list[0].sehri)}\nIftar ${f(list[3].iftar)}`});
     if (C.names.includes('panel') && NM.length) msgs.push({pool:NM}); if (C.rem.includes('panel') && recs.length) msgs.push({pool:recs});
   }
+  if (C.mode !== 'times' || roll) {
+    msgs.push(...inf.map(x => ({...x, s:x.p, info:1}))); if (C.appeal && C.apGoal > 0) msgs.push({h:C.apName || 'Appeal', t:money(C.apGot) + ' raised', s:'Target ' + money(C.apGoal), info:1, pc:Math.min(1, C.apGot / C.apGoal)});
+    if (urgent.length) { const L = msgs.splice(0); if (!L.length) msgs.push(...urgent); else L.concat(urgent.length > L.length ? L.slice(0, urgent.length - L.length) : []).forEach((x, i) => msgs.push(urgent[i % urgent.length], x)); }
+    if (stop) msgs.splice(0, msgs.length, {t:'No salah now', s:'Until ' + stop, stop:1});
+  }
   const mode = roll && C.mode !== 'message' && (msgs.length || donate) ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
   const notes = (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   { const g = (12 - N.getDay()) % 7, over = !g && (day(N, C) || []).some(p => p.ju && at(N, p.j[p.j.length - 1]) < N), F = plus(N, over ? 7 : g), q = day(F, C);
     if (q && C.juBar) notes.push(`Jumu'ah on ${F.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '')}: ${q[1].j.map(f).join(' and ')}`); }
+  notes.unshift(...(stop ? ['No salah now, until ' + stop] : []), ...jz.map(x => ['Janazah: ' + x.name, x.when, x.place].filter(Boolean).join(', ')), ...chg.map(c => `${c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time'} from ${c.when}: ${c.list.map(x => x.en + ' ' + x.now).join(', ')}`));
   if (!C.bar) notes.length = 0;
   put('pal', JSON.stringify(C.pal), () => { document.documentElement.classList.toggle('dark', !!C.pal.dark); for (const [n, c] of Object.entries(C.pal)) if (n !== 'dark') document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
   /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
   const own = slides(key(N), C), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
   if (C.names.includes('slide')) { const nm = NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', s:C.remSecs, name:1, tm:C.remTimes})); if (lib.length) { const m = []; nm.forEach((x, i) => m.push(x, lib[i % lib.length])); lib.splice(0, lib.length, ...m); } else lib.push(...nm); }
-  const seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
-  const sl = busy || (next && next.at - N < Math.max(5, C.soon) * 6e4) || (tgt && tgt.at - N < 3e5) ? [] : seq; let pic = null;
+  if (inf.length && N.getDay() === 5 && key(JF) === key(N)) own.push(...inf.map(x => ({u:'', h:x.h, t:x.t + (x.s ? '\n' + x.s : ''), s:C.slide, tm:true})));
+  let seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
+  if (jz.length) { const J = jz.map(x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide), tm:true})); seq = seq.length ? seq.flatMap((x, i) => i % 2 ? [x] : [J[i / 2 % J.length], x]) : J; }
+  /* overnight: from after Isha until just before Fajr */
+  const is0 = ev.filter(e => !e.o && e.p.k === 'isha').pop(), ram0 = C.ram && within(C.ram, key(N));
+  const asleep = C.night && !busy && !soon && ((is0 && N >= Math.max(is0.end + 36e4, +is0.at + C.nightOn * 6e4)) || (T0 && N < +at(N, T0[1]) - Math.max(C.nightOff, ram0 ? 90 : 0) * 6e4));
+  if (asleep) { put('nClock', hhmm); put('nNext', next ? next.p.en + ' Jamaat ' + f(next.t) : ''); put('nMove', String(N.getMinutes()), m => { $('nBox').style.transform = `translate(${(m * 37) % 100 - 50}%,${(m * 23) % 180 - 90}%)`; }); }
+  const sl = asleep || busy || (next && next.at - N < Math.max(5, C.soon) * 6e4) || (tgt && tgt.at - N < 3e5) ? [] : seq; let pic = null;
   if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x; break; } q -= x.s; } }
   /* duas after jamaat: once each, straight after the phones-off screen */
   if (C.after && !busy && !soon) { const e = ev.filter(x => x.end <= N).pop(); if (e) {
     const who = x => { const w = norm(x.prayers); return !w || w.startsWith('all') || w.includes(e.p.k) || (e.p.ju && w.includes('jumu')); };
     let q = (N - e.end) / 1000; for (const x of (D['After jamaat'] || []).filter(x => on(x) && (x.arabic || x.english) && who(x))) { const s = Math.min(600, Math.max(5, parseFloat(x.seconds) || 20)); if (q < s) { pic = {u:'', h:x.dua || '', a:x.arabic, t:x.english || '', ref:x.reference || '', s}; break; } q -= s; } } }
   if (box && mode !== 'both' && bar && !rl) put('extra', ju);
-  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : ''].join(' '), v => stage.className = v);
+  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : '', asleep ? 'asleep' : ''].join(' '), v => stage.className = v);
   $('panel').classList.toggle('off', mode === 'times');
 
   if (!list) {
@@ -319,7 +376,7 @@ function draw() {
       if (showQr) { const q = qrcode(0, 'M'); q.addData(C.giveUrl); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); } });
     put('msg', [C.design, mode, showQr, notes.length, C.giveText, JSON.stringify(it), !!document.fonts && document.fonts.status].join('|'), () => {
       const P = $('panel'), I = $('pin'); P.classList.toggle('hello', !!it.hello); I.classList.toggle('off', !!it.qr);
-      P.classList.toggle('name', !!it.name); $('mPic').classList.toggle('off', !/\bphones?\b/i.test(it.t || ''));
+      P.classList.toggle('name', !!it.name); P.classList.toggle('stop', !!it.stop); P.classList.toggle('info', !!it.info); $('mBar').classList.toggle('off', it.pc == null); if (it.pc != null) $('mBar').firstElementChild.style.width = it.pc * 100 + '%'; $('mPic').classList.toggle('off', !/\bphones?\b/i.test(it.t || ''));
       for (const [id, v] of [['mHead', it.h], ['mAr', it.a], ['msg', it.t], ['mSmall', it.s]]) { $(id).textContent = v || ''; $(id).classList.toggle('off', !v); }
       let z = mode === 'message' ? 150 : 96; do { I.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (P.scrollHeight > P.clientHeight || I.scrollHeight + (showQr && mode === 'both' ? 0 : 40) > P.clientHeight || I.scrollWidth > I.clientWidth));
       if (items.length > 1 && memo.it !== JSON.stringify(it) && P.animate) for (const e of P.children) e.animate([{opacity:0}, {opacity:1}], 700);

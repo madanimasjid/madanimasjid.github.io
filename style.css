@@ -416,3 +416,13 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .both.jbox #qr{width:200px;height:200px;padding:11px}.both.jbox #give{gap:10px;font-size:34px}
 .mihrab.both.jbox #qr{width:300px;height:300px}
 .board.both.jbox #qr,.next.both.jbox #qr{width:150px;height:150px;padding:9px}.board.both.jbox #give,.next.both.jbox #give{font-size:30px;gap:6px}
+
+/* ---------- Notices, appeal bar and the overnight screen ---------- */
+#mBar{width:8em;max-width:100%;height:.5em;border:4px solid var(--gold);background:var(--ivory);margin:.12em 0}#mBar i{display:block;height:100%;background:var(--gold)}
+#panel.stop{background:var(--plum);color:var(--onband)}#panel.stop #mSmall{color:var(--goldlt);font-size:.8em}
+#night{position:absolute;inset:0;z-index:6;display:none;background:#000;align-items:center;justify-content:center}
+.asleep #night{display:flex}
+#nBox{text-align:center;color:#7d6535;white-space:nowrap}
+#nClock{display:block;font-size:190px;font-weight:700;line-height:1}#nNext{font-size:50px;font-weight:500}
+#panel.info #mSmall{font-size:.74em;color:var(--ink)}#panel.info #mHead{font-size:.78em}#panel.info #pin{gap:.14em}
+#panel.info{padding-left:20px;padding-right:20px}
