@@ -426,3 +426,10 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #nClock{display:block;font-size:190px;font-weight:700;line-height:1}#nNext{font-size:50px;font-weight:500}
 #panel.info #mSmall{font-size:.74em;color:var(--ink)}#panel.info #mHead{font-size:.78em}#panel.info #pin{gap:.14em}
 #panel.info{padding-left:20px;padding-right:20px}
+
+/* ---------- Announcements only ---------- */
+#oClock{display:none}
+.only #slide{grid-template-rows:minmax(0,1fr)}.only #slide>div{display:none}
+.only #slide #oClock:not(.off){display:block;position:absolute;right:48px;bottom:48px;padding:12px 28px 16px;font-size:64px;background:var(--plum);color:var(--goldlt)}
+.only #sBody.txt:not(.pic){margin:48px}.only #sText{padding:60px 110px 110px}
+.only #sBody.pic.txt #sText{padding-bottom:150px}

@@ -88,8 +88,10 @@ function conf() {
   const num = (l, def, lo, hi) => { const v = parseFloat(S[l]); return S[l] && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
   const scr = (D.Screens || []).find(r => slug(r.screen) === me) || {};
   const show = norm(Q.get('show') || scr.show), des = norm(Q.get('design') || scr.design);
+  const only = show.startsWith('announcement');
   return {
-    design: (Object.entries({board:'board', next:'next', rolling:'rolling', mihrab:'mihrab', sun:'sunpath', round:'dial', day:'daynight'}).find(([k]) => des.startsWith(k)) || [, 'arches'])[1],
+    only, onlyClock: norm(S['clock on announcement screens']) !== 'off',
+    design: only ? 'arches' : (Object.entries({board:'board', next:'next', rolling:'rolling', mihrab:'mihrab', sun:'sunpath', round:'dial', day:'daynight'}).find(([k]) => des.startsWith(k)) || [, 'arches'])[1],
     mode: show.startsWith('message') ? 'message' : show.includes('message') ? 'both' : 'times',
     msg: scr.message || '', pal: colours(Q.get('colours') || scr.colours, S), each: num('seconds for each message', 10, 5, 120), slide: num('seconds for each slide', 10, 3, 300), gap: num('prayer times between slides (seconds)', 60, 10, 3600),
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
@@ -225,11 +227,11 @@ function draw() {
 
   /* events: every jamaat today and tomorrow */
   const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of day(d, C) || []) p.j.forEach((t, i) => ev.push({p, t, i, o, at:at(d, t), end:+at(d, t) + (p.ju ? C.juMins : p.ram && p.k === 'isha' ? C.tarMins : C.mins) * 6e4})); }
-  const next = ev.find(e => e.at > N), busy = ev.filter(e => e.at <= N && N < e.end).pop();
+  const next = ev.find(e => e.at > N), busy = C.only ? undefined : ev.filter(e => e.at <= N && N < e.end).pop();
   /* in Ramadan the countdown also runs to the end of Sehri and to Iftar */
   const fast = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of day(d, C) || []) { if (p.sehri) fast.push({n:'Sehri ends', t:p.sehri, o, at:at(d, p.sehri)}); if (p.iftar) fast.push({n:'Iftar', t:p.iftar, o, at:at(d, p.iftar)}); } }
   const meal = fast.find(e => e.at > N), tgt = meal && next && meal.at <= next.at ? meal : null;
-  const soon = !busy && next && C.soon && next.at - N <= C.soon * 6e4 && !(tgt && tgt.n === 'Sehri ends') ? next : null;
+  const soon = !C.only && !busy && next && C.soon && next.at - N <= C.soon * 6e4 && !(tgt && tgt.n === 'Sehri ends') ? next : null;
   const isha = ev.filter(e => !e.o).pop();
   const tom = isha && N >= isha.end && day(plus(N, 1), C), list = tom || today;
 
@@ -273,6 +275,7 @@ function draw() {
   const inSheet = (D['99 names'] || []).filter(x => x.name || x.arabic);   // the sheet's list, or the built-in one if that tab is missing
   const NM = inSheet.length ? inSheet.filter(on).map(x => ({a:x.arabic, t:x.name, s:x.meaning, name:1})) : (window.NAMES || []).map(x => ({a:x[0], t:x[1], s:x[2], name:1}));
   if (C.msg) msgs.unshift({t:C.msg});
+  const plain = msgs.slice();
   if (C.addr && (C.mode === 'both' || (roll && C.mode !== 'message'))) msgs.unshift({hello:1, t:'Madani Masjid', s:'Madina House, Walsall Street\nWednesbury, WS10 9EL'});
   if (C.mode === 'both' || roll) {
     if (rl) msgs.unshift({h:'Ramadan ' + hijri(plus(tom ? plus(N, 1) : N, C.hijri)).replace(/ .*/, ''), t:`Sehri ends ${f(list[0].sehri)}\nIftar ${f(list[3].iftar)}`});
@@ -291,23 +294,29 @@ function draw() {
   if (!C.bar) notes.length = 0;
   put('pal', JSON.stringify(C.pal), () => { document.documentElement.classList.toggle('dark', !!C.pal.dark); for (const [n, c] of Object.entries(C.pal)) if (n !== 'dark') document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
   /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
-  const own = slides(key(N), C), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
+  const own0 = slides(key(N), C), own = own0.slice(), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
   if (C.names.includes('slide')) { const nm = NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', s:C.remSecs, name:1, tm:C.remTimes})); if (lib.length) { const m = []; nm.forEach((x, i) => m.push(x, lib[i % lib.length])); lib.splice(0, lib.length, ...m); } else lib.push(...nm); }
   if (inf.length && N.getDay() === 5 && key(JF) === key(N)) own.push(...inf.map(x => ({u:'', h:x.h, t:x.t + (x.s ? '\n' + x.s : ''), s:C.slide, tm:true})));
   let seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
   if (jz.length) { const J = jz.map(x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide), tm:true})); seq = seq.length ? seq.flatMap((x, i) => i % 2 ? [x] : [J[i / 2 % J.length], x]) : J; }
   /* overnight: from after Isha until just before Fajr */
   const is0 = ev.filter(e => !e.o && e.p.k === 'isha').pop(), ram0 = C.ram && within(C.ram, key(N));
-  const asleep = C.night && !busy && !soon && ((is0 && N >= Math.max(is0.end + 36e4, +is0.at + C.nightOn * 6e4)) || (T0 && N < +at(N, T0[1]) - Math.max(C.nightOff, ram0 ? 90 : 0) * 6e4));
+  const asleep = !C.only && C.night && !busy && !soon && ((is0 && N >= Math.max(is0.end + 36e4, +is0.at + C.nightOn * 6e4)) || (T0 && N < +at(N, T0[1]) - Math.max(C.nightOff, ram0 ? 90 : 0) * 6e4));
   if (asleep) { put('nClock', hhmm); put('nNext', next ? next.p.en + ' Jamaat ' + f(next.t) : ''); put('nMove', String(N.getMinutes()), m => { $('nBox').style.transform = `translate(${(m * 37) % 100 - 50}%,${(m * 23) % 180 - 90}%)`; }); }
   const sl = asleep || busy || (next && next.at - N < Math.max(5, C.soon) * 6e4) || (tgt && tgt.at - N < 3e5) ? [] : seq; let pic = null;
   if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x; break; } q -= x.s; } }
   /* duas after jamaat: once each, straight after the phones-off screen */
-  if (C.after && !busy && !soon) { const e = ev.filter(x => x.end <= N).pop(); if (e) {
+  /* a screen with nothing but announcements and posters, one after another */
+  if (C.only) { const J = jz.map(x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide)}));
+    const all = [...J, ...own0.map(x => ({...x, tm:false})), ...plain.map(x => ({u:'', h:'', a:x.a || '', t:x.t || '', ref:x.s || '', s:C.each}))];
+    if (!all.length) all.push({u:'', h:'', a:'', t:'Welcome to Madani Masjid', ref:'', s:60});
+    let q = Math.floor(N / 1000) % all.reduce((t, x) => t + x.s, 0); for (const x of all) { if (q < x.s) { pic = x; break; } q -= x.s; }
+    notes.length = 0; put('oClock', hhmm); $('oClock').classList.toggle('off', !C.onlyClock || !!(pic.u && !pic.h && !pic.t)); }
+  if (!C.only && C.after && !busy && !soon) { const e = ev.filter(x => x.end <= N).pop(); if (e) {
     const who = x => { const w = norm(x.prayers); return !w || w.startsWith('all') || w.includes(e.p.k) || (e.p.ju && w.includes('jumu')); };
     let q = (N - e.end) / 1000; for (const x of (D['After jamaat'] || []).filter(x => on(x) && (x.arabic || x.english) && who(x))) { const s = Math.min(600, Math.max(5, parseFloat(x.seconds) || 20)); if (q < s) { pic = {u:'', h:x.dua || '', a:x.arabic, t:x.english || '', ref:x.reference || '', s}; break; } q -= s; } } }
   if (box && mode !== 'both' && bar && !rl) put('extra', ju);
-  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : '', asleep ? 'asleep' : ''].join(' '), v => stage.className = v);
+  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : '', asleep ? 'asleep' : '', C.only ? 'only' : ''].join(' '), v => stage.className = v);
   $('panel').classList.toggle('off', mode === 'times');
 
   if (!list) {
@@ -358,13 +367,13 @@ function draw() {
       p.j.forEach(x => t.append(big(el('em'), x))); c.append(el('span', '', p.en), t); $('sTimes').append(c); }); });
   /* several short lines with matching meanings, such as the tasbeeh, sit side by side */
   const trio = pic && pic.a ? [pic.a.split('\n').filter(Boolean), (pic.t || '').split('\n').filter(Boolean)] : [[], []], cols = trio[0].length > 1 && trio[0].length < 5 && trio[0].length === trio[1].length;
-  if (pic) put('pic', JSON.stringify([pic, !!notes.length, document.fonts && document.fonts.status]), () => {
+  if (pic) put('pic', JSON.stringify([C.only, pic, !!notes.length, document.fonts && document.fonts.status]), () => {
     const B = $('sBody'), o = B.querySelector('img'), W = $('sText'), hasT = !!(pic.h || pic.t || pic.a);
     B.className = (pic.u ? 'pic' : '') + (hasT ? ' txt' : ''); if (pic.u) { o.referrerPolicy = 'no-referrer'; o.src = pic.u; } else o.removeAttribute('src');
     $('sTitle').textContent = pic.h; $('sTitle').classList.toggle('off', !pic.h); $('sPara').textContent = pic.t; $('sPara').classList.toggle('off', !pic.t);
     $('sAr').textContent = pic.a || ''; $('sAr').classList.toggle('off', !pic.a); $('sRef').textContent = pic.ref || ''; $('sRef').classList.toggle('off', !pic.ref); $('sCols').textContent = ''; if (cols) { trio[0].forEach((x, i) => { const c = el('div'), y = el('b', '', x); y.lang = 'ar'; y.dir = 'rtl'; const m = trio[1][i].match(/^(.*?),\s*(\d+.*)$/); c.append(y, el('span', '', m ? m[1] : trio[1][i])); if (m) c.append(el('i', '', m[2])); $('sCols').append(c); }); $('sAr').classList.add('off'); $('sPara').classList.add('off'); }
     $('sCols').classList.toggle('off', !cols); W.className = pic.name ? 'name' : pic.a ? 'text' : 'ref' in pic ? 'text plain' : '';
-    let z = pic.name ? strip ? 126 : 150 : cols || (pic.a && !pic.u && (pic.a + pic.t).length < 75) ? 150 : pic.u || pic.a ? 96 : 130; do { W.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (W.scrollHeight > W.clientHeight || W.scrollWidth > W.clientWidth)); });
+    let z = C.only && !pic.u && !pic.a ? 210 : pic.name ? strip ? 126 : 150 : cols || (pic.a && !pic.u && (pic.a + pic.t).length < 75) ? 150 : pic.u || pic.a ? 96 : 130; do { W.style.fontSize = z + 'px'; z -= 3; } while (z > 24 && (W.scrollHeight > W.clientHeight || W.scrollWidth > W.clientWidth)); if (C.only && B.animate) B.animate([{opacity:0}, {opacity:1}], 700); });
   put('sClock', hhmm); if (next) put('sNext', sayLong || $('cLab').textContent + ' ' + $('cNum').textContent);
 
   /* message and donation, with the text sized to fill its space */
