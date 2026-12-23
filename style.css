@@ -135,7 +135,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 /* ---------- Jamaat in progress ---------- */
 #quiet{position:absolute;inset:0;background:var(--deep);color:var(--ivory);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
 .inprayer #quiet{display:flex}
-#quiet svg{height:330px;fill:none;stroke:var(--goldlt);stroke-width:6;stroke-linecap:round;margin-bottom:60px}
+#quiet svg{height:430px;margin-bottom:50px}
 #quiet h1{font-size:130px;font-weight:800;line-height:1}#quiet p{font-size:76px;margin-top:30px;color:var(--goldlt);font-weight:700}
 @media (prefers-reduced-motion:reduce){#ticker span{animation-duration:calc(var(--d,30s)*2)}}
 
@@ -170,3 +170,30 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .board.both #panel{margin:14px 0 20px}
 
 #mSmall{white-space:pre-line}.hello #mSmall{font-size:.72em;color:var(--plum)}.hello #msg{font-size:1.15em;color:var(--gold)}
+
+/* ---------- Phone picture ---------- */
+.ph rect{fill:var(--deep);stroke:var(--ivory);stroke-width:4}.ph .scr{fill:var(--ivory)}.ph circle{fill:var(--ivory)}
+.ban{fill:none;stroke:#d3202f;stroke-width:9;stroke-linecap:round}
+#mPic svg{display:block;height:2.6em;margin:0 auto .1em}
+#mPic .ph rect{stroke:none}
+
+/* ---------- Countdown before jamaat, and the blank screen ---------- */
+#soon,#blank{position:absolute;inset:0;z-index:5;display:none}
+.blank #blank{display:block;background:#000}
+.soon #soon{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--plum);color:var(--ivory);text-align:center}
+#soonLab{font-size:120px;font-weight:800;line-height:1}#soonNum{font-size:520px;font-weight:800;line-height:.86;color:var(--goldlt);letter-spacing:-.02em;margin:26px 0 40px}
+#soon div{display:flex;align-items:center;gap:40px;font-size:66px;font-weight:700}#soon svg{height:170px}
+
+/* ---------- Hadith, duas and names ---------- */
+#sAr{font:700 1em/1.7 Amiri,serif}#sRef{font-size:.36em;font-weight:700;color:var(--gold)}
+#sText.text #sTitle{font-size:.5em;color:var(--gold)}#sText.text #sPara{font-size:.56em}#sText.text{padding:20px 90px;gap:.2em}
+#sText.name{gap:0;padding:10px 80px}#sText.name #sAr{font-size:1.7em;line-height:1.75;order:-1}#sText.name #sTitle{font-size:.72em}#sText.name #sPara{font-size:.5em}#sText.name #sRef{font-size:.24em;margin-top:.7em}
+#mHead{font-size:.62em;font-weight:800;color:var(--gold);line-height:1.1}
+.name #mAr{font-size:1.5em;line-height:1.75;color:var(--plum)}.name #mSmall{font-size:.68em;color:var(--plum)}.name #msg{color:var(--gold);font-size:.85em}
+.name #pin{gap:.05em}
+
+/* ---------- Ramadan ---------- */
+#ram{font-size:54px;font-weight:800;color:var(--ivory)}
+#dates #extra.fast{font-weight:800}
+.longname #heroName{font-size:120px}.next.both.longname #heroName{font-size:84px}
+#sText.plain #sPara{font-size:1.05em}
