@@ -47,7 +47,7 @@ function span(a, b) { const f = date(a), t = date(b); if ((norm(a) && !f) || (no
 const within = (s, k) => s && (!s.f || s.f <= k) && (!s.t || s.t >= k);
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua'};
+const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name'};
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
@@ -216,12 +216,13 @@ function draw() {
   /* everything the message panel takes turns showing */
   const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
   const recs = (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || !!rl)).map(x => ({a:x.arabic, t:x.english, s:x.reference, h:x.type}));
-  const NM = (window.NAMES || []).map(x => ({a:x[0], t:x[1], s:x[2], name:1}));
+  const inSheet = (D['99 names'] || []).filter(x => x.name || x.arabic);   // the sheet's list, or the built-in one if that tab is missing
+  const NM = inSheet.length ? inSheet.filter(on).map(x => ({a:x.arabic, t:x.name, s:x.meaning, name:1})) : (window.NAMES || []).map(x => ({a:x[0], t:x[1], s:x[2], name:1}));
   if (C.msg) msgs.unshift({t:C.msg});
   if (C.addr && (C.mode === 'both' || (roll && C.mode !== 'message'))) msgs.unshift({hello:1, t:'Madani Masjid', s:'Madina House, Walsall Street\nWednesbury, WS10 9EL'});
   if (C.mode === 'both' || roll) {
     if (rl) msgs.unshift({h:'Ramadan ' + hijri(plus(tom ? plus(N, 1) : N, C.hijri)).replace(/ .*/, ''), t:`Sehri ends ${f(list[0].sehri)}\nIftar ${f(list[3].iftar)}`});
-    if (C.names.includes('panel')) msgs.push({pool:NM}); if (C.rem.includes('panel') && recs.length) msgs.push({pool:recs});
+    if (C.names.includes('panel') && NM.length) msgs.push({pool:NM}); if (C.rem.includes('panel') && recs.length) msgs.push({pool:recs});
   }
   const mode = roll && C.mode !== 'message' && (msgs.length || donate) ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
   const notes = (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
