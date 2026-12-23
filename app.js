@@ -260,7 +260,8 @@ function draw() {
       for (const p of cells) {
         const c = el('div', 'p' + (p.k === hi ? ' on' : '') + (p.j[1] ? ' two' : '') + (p.k === 'sun' ? ' sun' : ''));
         const ar = el('div', 'ar', p.ar), en = el('div', 'en', p.en), jm = el('div', 'jm'), st = el('div', 'st', p.k === 'sun' ? '' : board ? '' : 'Begins ' + f(p.st)); if (board) big(st, p.st);
-        ar.lang = 'ar'; p.j.forEach(t => jm.append(big(el('em'), t)));
+        ar.lang = 'ar'; if (p.ju) ar.innerHTML = $('jumAr').innerHTML;   // drawn, so that it matches the other names
+        p.j.forEach(t => jm.append(big(el('em'), t)));
         if (C.design === 'arches') { c.innerHTML = ARCH; c.append(ar, en, jm, st); }
         else if (board) { const nm = el('div', 'nm'); nm.append(en, ar); c.append(nm, st, jm); }
         else c.append(en, ar, jm, st);
