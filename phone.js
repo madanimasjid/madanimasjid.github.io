@@ -135,6 +135,14 @@ if (!app && ios) { $('add').hidden = false; $('addTxt').textContent = 'To keep t
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (app) return; ask = e; $('add').hidden = $('addBtn').hidden = false; $('addTxt').textContent = 'Keep the prayer times on your phone like an app.'; });
 $('addBtn').addEventListener('click', () => { if (ask) { ask.prompt(); ask = null; $('add').hidden = true; } });
 
+/* private visit count (GoatCounter, no cookies): opened in the browser or from the home screen icon, saved, shared */
+if (window.COUNT && location.protocol === 'https:' && location.hostname.endsWith('github.io')) {
+  const tell = name => { try { window.goatcounter.count({path:name, title:name, event:true}); } catch (e) {} };
+  window.goatcounter = {path:app ? 'Opened from the home screen icon' : 'Opened in a browser', title:'Phone page', referrer:''};
+  const c = el('script'); c.async = true; c.src = 'https://gc.zgo.at/count.js'; c.dataset.goatcounter = 'https://' + window.COUNT + '.goatcounter.com/count'; document.head.append(c);
+  addEventListener('appinstalled', () => tell('Saved to home screen (Android)')); $('share').addEventListener('click', () => tell('Pressed Share'));
+}
+
 P.draw = draw; draw(); P.pull();
 setInterval(() => { if (!document.hidden) try { draw(); } catch (e) { console.error(e); } }, 1000);
 setInterval(() => { if (!document.hidden) P.pull(); }, 120000);
