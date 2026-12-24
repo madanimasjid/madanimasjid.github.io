@@ -338,7 +338,8 @@ function draw() {
   let dua = null, called = false;
   if (C.athan && !C.only) for (const p of today || []) {
     const wait = p.ju ? C.athJu : C.athBefore; if (wait < 0) continue;
-    const a = p.k === 'maghrib' ? +at(N, p.st) : +at(N, p.j[0]) - wait * 6e4, s = a + C.athWait * 6e4;
+    const a = p.k === 'maghrib' ? +at(N, p.st) : Math.max(+at(N, p.st), +at(N, p.j[0]) - wait * 6e4), s = a + C.athWait * 6e4;      // never before the time begins
+    if (p.k !== 'maghrib' && s >= +at(N, p.j[0])) continue;
     if (N >= s && N < s + C.athSecs * 1e3) dua = p; if (p.k === 'maghrib' && N >= a && N < s) called = true; }
   if (dua) busy = undefined;
   /* in Ramadan the countdown also runs to the end of Sehri and to Iftar */
