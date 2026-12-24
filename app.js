@@ -398,7 +398,7 @@ function draw() {
   const plain = msgs.filter(x => !x.also);      // on a screen of announcements only, one that is a slide as well is not shown twice
   if (C.addr && (C.mode === 'both' || (roll && C.mode !== 'message'))) msgs.unshift({hello:1, t:'Madani Masjid', s:'Madina House, Walsall Street\nWednesbury, WS10 9EL'});
   if (C.mode === 'both' || roll) {
-    if (rl) msgs.unshift({h:'Ramadan ' + hijri(plus(tom ? plus(N, 1) : N, C.hijri)).replace(/ .*/, ''), t:`Sehri ends ${f(list[0].sehri)}\nIftar ${f(list[3].iftar)}`});
+    /* Sehri and Iftar are not put in the box: they already show in the bar or under the date */
     if (C.names.includes('panel') && NM.length) msgs.push({pool:NM}); if (C.rem.includes('panel') && recs.length) msgs.push({pool:recs});
   }
   if (C.mode !== 'times' || roll) {
