@@ -166,9 +166,12 @@ function loaded(u) {
   return pics[u].ok;
 }
 /* a slide has words, a picture or both; a picture that will not load is left out */
-function slides(k, C) {
-  return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && mine(x) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
-    return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:Math.min(300, Math.max(3, parseFloat(x.seconds) || C.slide)), tm:!/^(no|off|false|n)$/.test(norm(x['prayer times']))}; }).filter(x => x.u || x.h || x.t);
+function slides(k, C, order) {
+  return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && mine(x) && within(span(x.from, x.until), k)).map(x => {
+    const y = norm(x.type), kind = /^remind/.test(y) ? 'rem' : /^99|^name/.test(y) ? 'name' : /^main|^prayer/.test(y) ? 'main' : '', secs = parseFloat(x.seconds), lim = d => Math.min(kind === 'main' ? 3600 : 300, Math.max(3, secs || d)), tm = !/^(no|off|false|n)$/.test(norm(x['prayer times']));
+    if (kind) return order ? {kind, s:lim(kind === 'main' ? C.gap : C.remSecs), tm} : {};
+    const u = picUrl(x['picture link']);
+    return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:lim(C.slide), tm}; }).filter(x => x.kind || x.u || x.h || x.t);
 }
 
 const hm = t => { const x = new Date(t); return pad(x.getHours()) + ':' + pad(x.getMinutes()); };
@@ -323,17 +326,29 @@ function draw() {
   if (!C.bar) notes.length = 0;
   put('pal', JSON.stringify(C.pal), () => { document.documentElement.classList.toggle('dark', !!C.pal.dark); for (const [n, c] of Object.entries(C.pal)) if (n !== 'dark') document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
   /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
+  const janSlide = x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide), tm:true});
   const own0 = slides(key(N), C), own = own0.slice(), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
   if (C.names.includes('slide')) { const nm = NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', s:C.remSecs, name:1, tm:C.remTimes})); if (lib.length) { const m = []; nm.forEach((x, i) => m.push(x, lib[i % lib.length])); lib.splice(0, lib.length, ...m); } else lib.push(...nm); }
   if (inf.length && N.getDay() === 5 && key(JF) === key(N)) own.push(...inf.map(x => ({u:'', h:x.h, t:x.t + (x.s ? '\n' + x.s : ''), s:C.slide, tm:true})));
   let seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
-  if (jz.length) { const J = jz.map(x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide), tm:true})); seq = seq.length ? seq.flatMap((x, i) => i % 2 ? [x] : [J[i / 2 % J.length], x]) : J; }
+  /* his own running order: used as soon as one row in Slides is a Reminder, 99 names or Main page */
+  let run = slides(key(N), C, true); if (run.some(x => x.kind)) {
+    const turn = {rem:recs.map(x => ({u:'', ...x, ref:x.s})), name:NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', name:1}))}; run = run.filter(x => !turn[x.kind] || turn[x.kind].length);
+    if (own.length > own0.length) run.push(...own.slice(own0.length));
+    if (!run.some(x => x.kind === 'main')) run.unshift({kind:'main', s:C.gap});
+    if (jz.length) run = run.flatMap((x, i) => x.kind === 'main' ? [x, ...jz.map(janSlide)] : [x]);
+    /* each time round, the reminders carry on from where they had got to */
+    const T = run.reduce((t, x) => t + x.s, 0), round = Math.floor(N / 1000 / T), at0 = {};
+    run = run.map(x => { const L = turn[x.kind]; if (!L) return x; const each = run.filter(y => y.kind === x.kind).length, i = at0[x.kind] = (at0[x.kind] || 0) + 1; return {...L[(round * each + i - 1) % L.length], s:x.s, tm:x.tm && C.remTimes}; });
+  } else run = null;
+  if (jz.length) { const J = jz.map(janSlide); seq = seq.length ? seq.flatMap((x, i) => i % 2 ? [x] : [J[i / 2 % J.length], x]) : J; }
   /* overnight: from after Isha until just before Fajr */
   const is0 = ev.filter(e => !e.o && e.p.k === 'isha').pop(), ram0 = C.ram && within(C.ram, key(N));
   const asleep = !C.only && C.night && !busy && !soon && ((is0 && N >= Math.max(is0.end + 36e4, +is0.at + C.nightOn * 6e4)) || (T0 && N < +at(N, T0[1]) - Math.max(C.nightOff, ram0 ? 90 : 0) * 6e4));
   if (asleep) { put('nClock', hhmm); put('nNext', next ? next.p.en + ' Jamaat ' + f(next.t) : ''); put('nMove', String(N.getMinutes()), m => { $('nBox').style.transform = `translate(${(m * 37) % 100 - 50}%,${(m * 23) % 180 - 90}%)`; }); }
-  const sl = asleep || busy || (next && next.at - N < Math.max(5, C.soon) * 6e4) || (tgt && tgt.at - N < 3e5) ? [] : seq; let pic = null;
-  if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x; break; } q -= x.s; } }
+  const sl = asleep || busy || (next && next.at - N < Math.max(5, C.soon) * 6e4) || (tgt && tgt.at - N < 3e5) ? [] : run || seq; let pic = null;
+  if (sl.length && run) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s, 0); for (const x of sl) { if (q < x.s) { pic = x.kind ? null : x; break; } q -= x.s; } }
+  else if (sl.length) { let q = Math.floor(N / 1000) % sl.reduce((t, x) => t + x.s + C.gap, 0); for (const x of sl) { if (q < C.gap) break; q -= C.gap; if (q < x.s) { pic = x; break; } q -= x.s; } }
   /* duas after jamaat: once each, straight after the phones-off screen */
   /* a screen with nothing but announcements and posters, one after another */
   if (C.only) { const J = jz.map(x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide)}));
