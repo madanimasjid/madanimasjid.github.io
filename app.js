@@ -48,6 +48,7 @@ const within = (s, k) => s && (!s.f || s.f <= k) && (!s.t || s.t >= k);
 
 /* ---------- Google Sheet ---------- */
 const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date'};
+if (window.PHONE) TABS.Phone = 'setting';       // only the phone page reads the Phone tab
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
@@ -146,7 +147,7 @@ function loaded(u) {
 }
 /* a slide has words, a picture or both; a picture that will not load is left out */
 function slides(k, C) {
-  return (D.Slides || []).filter(x => on(x) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
+  return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
     return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:Math.min(300, Math.max(3, parseFloat(x.seconds) || C.slide)), tm:!/^(no|off|false|n)$/.test(norm(x['prayer times']))}; }).filter(x => x.u || x.h || x.t);
 }
 

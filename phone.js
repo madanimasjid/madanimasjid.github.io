@@ -5,12 +5,15 @@ const P = window.PHONE, $ = id => document.getElementById(id), {now, key, plus, 
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const memo = {}, put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f() : $(id).textContent = v; } };
 const days = Object.keys(Object.fromEntries(P.TT)), first = days[0], last = days[days.length - 1];
+/* the Phone tab: everything is on unless it says Off */
+const set = l => { const r = (P.sheet().Phone || []).find(x => norm(x.setting) === l); return r ? norm(r.value) : ''; }, ph = l => set(l) !== 'off';
+const here = x => on(x) && !/^(no|n|off)$/.test(norm(x['on phone']));      // the On phone column; empty means yes
 let off = 0, mOff = 0, which = 'j', seen = '';
 
 function draw() {
   const N = now(), C = P.conf(), D = P.sheet();
-  /* Options, "Phone page": Off leaves only the logo and a short line */
-  const shut = (D.Options || []).some(x => norm(x.setting) === 'phone page' && norm(x.value) === 'off');
+  /* "Phone page" set to Off leaves only the logo and a short line */
+  const shut = !ph('phone page');
   $('off').hidden = !shut; document.querySelector('main').hidden = document.querySelector('footer').hidden = document.querySelector('header p').hidden = shut; if (shut) return;
   if (seen !== key(N)) { seen = key(N); off = 0; mOff = 0; }
   const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm', f = t => bare(t) + ap(t);
@@ -19,9 +22,9 @@ function draw() {
 
   put('hijri', P.hijri(plus(N, C.hijri))); put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', ''));
 
-  /* flash messages: a still strip at the top. Options, "Flash messages on phones" */
-  const fl = (D.Options || []).some(x => norm(x.setting) === 'flash messages on phones' && norm(x.value) === 'off') ? [] :
-    (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
+  /* flash messages: a still strip at the top */
+  const fl = !ph('flash messages') ? [] :
+    (D['Flash messages'] || []).filter(x => here(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   $('flash').hidden = !fl.length; put('flash', JSON.stringify(fl), () => $('flash').replaceChildren(...fl.map(t => el('p', '', t))));
 
   notifyDraw();
@@ -55,43 +58,43 @@ function draw() {
   /* Jumu'ah: this Friday until its last Jamaat is over */
   let F = plus(N, (5 - N.getDay() + 7) % 7), q = P.day(F, C);
   if (q && N.getDay() === 5 && N > +at(F, q[1].j[q[1].j.length - 1]) + C.juMins * 6e4) { F = plus(N, 7); q = P.day(F, C); }
-  $('jum').hidden = !q;
+  $('jum').hidden = !q || !ph("jumu'ah times");
   if (q) { put('jDay', key(F) === key(N) ? 'Today' : P.longDay(F)); put('jTime', q[1].j.join() + C.h24, () => { $('jTime').textContent = ''; q[1].j.forEach(t => $('jTime').append(big(el('em'), t))); });
-    const inf = C.juInfo ? P.juDetails(F, C, f) : []; put('jMore', inf.map(x => [inf.length > 1 ? x.h : '', x.t, x.s].filter(Boolean).join('\n')).join('\n\n')); }
+    const inf = ph("jumu'ah details") ? P.juDetails(F, C, f) : []; put('jMore', inf.map(x => [inf.length > 1 ? x.h : '', x.t, x.s].filter(Boolean).join('\n')).join('\n\n')); }
 
   /* Janazah and changed times, then announcements and posters */
   const note = (h, t, u) => { const n = el('article', 'note'); if (u) { const i = el('img'); i.src = u; i.alt = h || 'Poster'; i.referrerPolicy = 'no-referrer'; n.append(i); } if (h) n.append(el('h3', '', h)); if (t) n.append(el('p', '', t)); return n; };
-  const top = [...(C.jan ? P.janazah(N, C, f).map(x => ['Janazah: ' + x.name, [x.when, x.place, x.note].filter(Boolean).join('\n')]) : []),
-    ...(C.chg ? P.changes(N, C, f).map(c => [(c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time') + ' from ' + c.when, c.list.map(x => `${x.en} ${x.now} (was ${x.was})`).join('\n')]) : [])];
+  const top = [...(ph('janazah notices') ? P.janazah(N, C, f).map(x => ['Janazah: ' + x.name, [x.when, x.place, x.note].filter(Boolean).join('\n')]) : []),
+    ...(ph('jamaat change notice') ? P.changes(N, C, f).map(c => [(c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time') + ' from ' + c.when, c.list.map(x => `${x.en} ${x.now} (was ${x.was})`).join('\n')]) : [])];
   put('urgent', JSON.stringify(top), () => $('urgent').replaceChildren(...top.map(x => note(...x))));
-  const news = [...P.slides(key(N), C).map(x => [x.h, x.t, x.u]),
-    ...(D.Messages || []).filter(x => on(x) && x.message && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
+  const news = [...(ph('posters and events') ? P.slides(key(N), C) : []).map(x => [x.h, x.t, x.u]),
+    ...(ph('announcements') ? D.Messages || [] : []).filter(x => here(x) && x.message && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
   put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(x => note(...x))] : [])));
 
   /* donations */
-  const ap1 = C.appeal && C.apGoal > 0, m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
-  $('give').hidden = !C.giveUrl && !ap1; $('gLink').hidden = !C.giveUrl; if (C.giveUrl) $('gLink').href = C.giveUrl;
+  const ap1 = ph('appeal bar') && C.apGoal > 0, give = C.giveUrl && ph('donate button'), m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
+  $('give').hidden = !give && !ap1; $('gLink').hidden = !give; if (give) $('gLink').href = C.giveUrl;
   put('appeal', ap1 ? JSON.stringify([C.apName, C.apGot, C.apGoal]) : '', () => { const a = $('appeal'); a.textContent = ''; if (!ap1) return; const i = el('i'), b = el('b'); b.style.width = Math.min(100, C.apGot / C.apGoal * 100) + '%'; i.append(b); a.append(el('h2', '', C.apName || 'Appeal'), el('p', '', `${m$(C.apGot)} raised of ${m$(C.apGoal)}`), i); });
 
   /* one hadith, dua or ayah a day, in the order of the Reminders tab */
-  const ram = C.ram && within(C.ram, key(N)), recs = C.rem === 'off' ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
+  const ram = C.ram && within(C.ram, key(N)), recs = !ph('dua or hadith of the day') ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
   $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
 }
 
 /* ---------- Notifications (OneSignal). Nothing from OneSignal loads until someone asks for them. ---------- */
-const NK = 'mm-notify', KINDS = ['jamaat', 'news', 'janazah'], old = () => { try { return JSON.parse(localStorage.getItem(NK)); } catch (e) { return null; } }, save = v => { try { v ? localStorage.setItem(NK, JSON.stringify(v)) : localStorage.removeItem(NK); } catch (e) {} };
+const NK = 'mm-notify', KINDS = ['begins', 'jamaat', 'news', 'janazah'], old = () => { try { return JSON.parse(localStorage.getItem(NK)); } catch (e) { return null; } }, save = v => { try { v ? localStorage.setItem(NK, JSON.stringify(v)) : localStorage.removeItem(NK); } catch (e) {} };
 let mine = old(), busyN = false, say = '', sdk;
-const opt = l => { const r = (P.sheet().Options || []).find(x => norm(x.setting) === l); return r ? norm(r.value) : ''; };
-const offered = k => opt({jamaat:'notify: jamaat reminders', news:'notify: announcements', janazah:'notify: janazah'}[k]) !== 'off';
+const offered = k => ph({begins:'notify when namaz begins', jamaat:'notify before jamaat', news:'notify new announcements', janazah:'notify janazah'}[k]);
+const mins0 = v => { const n = parseInt(v); return isFinite(n) ? Math.min(60, Math.max(0, n)) : 15; };
 const able = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 const home = matchMedia('(display-mode: standalone)').matches || navigator.standalone, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function notifyDraw() {
-  const on = (opt('phone notifications') === 'on' || new URLSearchParams(location.search).has('notify')) && KINDS.some(offered) && (able || (apple && !home));
+  const on = (set('phone notifications') === 'on' || new URLSearchParams(location.search).has('notify')) && KINDS.some(offered) && (able || (apple && !home));
   $('notify').hidden = !on; if (!on) return;
-  const mins = parseInt(opt('notify: minutes before jamaat')) || 15, ready = able && !(apple && !home), blocked = ready && Notification.permission === 'denied';
-  put('ntJ', `Jamaat reminders, ${mins} minutes before`);
+  const mins = mins0(set('minutes before jamaat')), ready = able && !(apple && !home), blocked = ready && Notification.permission === 'denied';
+  put('ntJ', mins ? `Jamaat, ${mins} minutes before` : 'When Jamaat starts');
   put('ntTxt', say || (!ready ? 'To get notifications on an iPhone, first add this page to your home screen: tap Share, then Add to Home Screen. Then open it from there.'
-    : blocked ? 'Notifications are blocked for this page. You can allow them in your phone\'s settings.' : mine ? 'Choose what you would like to be told about.' : 'Be told about Jamaat times, announcements and janazah on this phone.'));
+    : blocked ? 'Notifications are blocked for this page. You can allow them in your phone\'s settings.' : mine ? 'Choose what you would like to be told about.' : 'Be told about Namaz times, Jamaat, announcements and janazah on this phone.'));
   $('ntPick').hidden = !mine || !ready || blocked; $('ntBtn').hidden = !ready || blocked; $('ntBtn').disabled = busyN;
   put('ntBtn', busyN ? 'Please wait' : mine ? 'Stop notifications' : 'Get notifications');
   for (const i of document.querySelectorAll('#ntPick input')) { i.closest('label').hidden = !offered(i.value); i.checked = !!(mine && mine[i.value]); i.disabled = busyN; }
