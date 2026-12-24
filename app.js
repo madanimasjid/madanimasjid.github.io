@@ -84,6 +84,8 @@ const pullAll = () => sheet && Object.keys(TABS).forEach(pull);
 const on = x => !/^(no|off|false|n)$/.test(norm(x.show));      // the Show column; empty means yes
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const me = window.PHONE ? 'phone' : slug(decodeURIComponent(location.hash.slice(1))) || 'main-hall';
+/* the Screen column: Everywhere (or empty), All TVs, Phones only, or one screen's name */
+const mine = x => { const v = slug(x.screen); return !v || v === 'everywhere' || v === me || v === (window.PHONE ? 'phones-only' : 'all-tvs'); };
 function conf() {
   const S = {}; for (const r of [...D.Settings || [], ...D.Options || []]) S[norm(r.setting)] = r.value;
   const num = (l, def, lo, hi) => { const v = parseFloat(S[l]); return S[l] && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
@@ -147,7 +149,7 @@ function loaded(u) {
 }
 /* a slide has words, a picture or both; a picture that will not load is left out */
 function slides(k, C) {
-  return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
+  return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && mine(x) && within(span(x.from, x.until), k)).map(x => { const u = picUrl(x['picture link']);
     return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:Math.min(300, Math.max(3, parseFloat(x.seconds) || C.slide)), tm:!/^(no|off|false|n)$/.test(norm(x['prayer times']))}; }).filter(x => x.u || x.h || x.t);
 }
 
@@ -202,7 +204,7 @@ function juDetails(JF, C, f) {
 }
 
 if (window.PHONE) {
-  Object.assign(window.PHONE, {now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, changes, janazah, juDetails, hijri, longDay, TT, me, sheet:() => D, pull:pullAll});
+  Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, changes, janazah, juDetails, hijri, longDay, TT, me, sheet:() => D, pull:pullAll});
   return;
 }
 
@@ -277,7 +279,7 @@ function draw() {
 
   const donate = !!C.giveUrl;
   /* everything the message panel takes turns showing */
-  const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
+  const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && mine(x) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
   const recs = (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || !!rl)).map(x => ({a:x.arabic, t:x.english, s:x.reference, h:x.type}));
   const inSheet = (D['99 names'] || []).filter(x => x.name || x.arabic);   // the sheet's list, or the built-in one if that tab is missing
   const NM = inSheet.length ? inSheet.filter(on).map(x => ({a:x.arabic, t:x.name, s:x.meaning, name:1})) : (window.NAMES || []).map(x => ({a:x[0], t:x[1], s:x[2], name:1}));
@@ -294,7 +296,7 @@ function draw() {
     if (stop) msgs.splice(0, msgs.length, {t:'No salah now', s:'Until ' + stop, stop:1});
   }
   const mode = roll && C.mode !== 'message' && (msgs.length || donate) ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
-  const notes = (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === me) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
+  const notes = (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && mine(x) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   { const g = (12 - N.getDay()) % 7, over = !g && (day(N, C) || []).some(p => p.ju && at(N, p.j[p.j.length - 1]) < N), F = plus(N, over ? 7 : g), q = day(F, C);
     if (q && C.juBar) notes.push(`Jumu'ah on ${F.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '')}: ${q[1].j.map(f).join(' and ')}`); }
   notes.unshift(...(stop ? ['No salah now, until ' + stop] : []), ...jz.map(x => ['Janazah: ' + x.name, x.when, x.place].filter(Boolean).join(', ')), ...chg.map(c => `${c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time'} from ${c.when}: ${c.list.map(x => x.en + ' ' + x.now).join(', ')}`));
