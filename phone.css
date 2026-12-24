@@ -117,3 +117,4 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 /* dark colours: the logo needs its light background, and the plum parts an edge */
 .dark header img{background:#fffaf0;padding:.4rem .6rem;border-radius:.6rem;height:6rem}
 .dark #ntDlg{border:2px solid var(--gold)}
+#gChar{text-align:center;font-size:1rem;margin-top:.5rem}
