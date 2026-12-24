@@ -27,6 +27,7 @@ function draw() {
   $('flash').hidden = !fl.length; put('flash', JSON.stringify(fl), () => $('flash').replaceChildren(...fl.map(t => el('p', '', t))));
 
   notifyDraw();
+  $('share').hidden = !ph('share button');
 
   /* next Jamaat, or the one going on now */
   const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of P.day(d, C) || []) p.j.forEach(t => ev.push({p, t, o, at:at(d, t)})); }
@@ -94,7 +95,7 @@ function notifyDraw() {
   put('ntJ', mins ? `Jamaat, ${mins} minutes before` : 'When Jamaat starts');
   /* the page only invites people; once they have answered, the settings open from the button at the bottom */
   $('notify').hidden = !!mine || blocked; $('ntOpen').hidden = !mine && !blocked;
-  put('ntTxt', say || (ready ? 'Be told about Namaz times, Jamaat, announcements and janazah on this phone.' : 'To get notifications on an iPhone, first add this page to your home screen: tap Share, then Add to Home Screen. Then open it from there.'));
+  put('ntTxt', say || (ready ? 'Be told about Namaz times, Jamaat, announcements and janazah on this phone.' : 'To get notifications on an iPhone, first add this page to your home screen: tap the Share button in Safari\'s bar, then Add to Home Screen. Then open it from there.'));
   put('ntMsg', say || (blocked ? 'Notifications are blocked for this page. You can allow them in your phone\'s settings.' : 'Choose what you would like to be told about.'));
   $('ntPick').hidden = $('ntStop').hidden = !mine || blocked; $('ntBtn').hidden = !ready; $('ntBtn').disabled = $('ntStop').disabled = busyN;
   put('ntBtn', busyN ? 'Please wait' : 'Get notifications');
@@ -121,9 +122,14 @@ click('prev', () => off--); click('fwd', () => off++); click('mPrev', () => mOff
 click('mBtn', () => { const h = $('month').hidden = !$('month').hidden; $('mBtn').setAttribute('aria-expanded', !h); $('mBtn').textContent = h ? 'Show the whole month' : 'Hide the month'; });
 for (const b of document.querySelectorAll('.pick button')) b.addEventListener('click', () => { which = b.dataset.w; for (const o of document.querySelectorAll('.pick button')) o.setAttribute('aria-pressed', o === b); draw(); });
 
+/* passing the link on: the phone's own share list, or a copied link where there is none */
+$('share').addEventListener('click', async () => { const url = new URL('phone.html', location.href).href.split(/[?#]/)[0], b = $('share'), say = t => { b.textContent = t; setTimeout(() => b.textContent = 'Share with others', 4000); };
+  if (navigator.share) { try { await navigator.share({title:'Madani Masjid, Wednesbury', text:'Namaz times and announcements from Madani Masjid, Wednesbury', url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); say('Link copied'); } catch (e) { say(url.replace('https://', '')); } });
+
 /* adding it to the home screen */
 const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let ask;
-if (!app && ios) { $('add').hidden = false; $('addTxt').textContent = 'To keep this on your phone like an app, tap Share, then Add to Home Screen.'; }
+if (!app && ios) { $('add').hidden = false; $('addTxt').textContent = 'To keep this on your phone like an app, tap the Share button in Safari\'s bar, then Add to Home Screen.'; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (app) return; ask = e; $('add').hidden = $('addBtn').hidden = false; $('addTxt').textContent = 'Keep the prayer times on your phone like an app.'; });
 $('addBtn').addEventListener('click', () => { if (ask) { ask.prompt(); ask = null; $('add').hidden = true; } });
 
