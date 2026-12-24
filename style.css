@@ -46,7 +46,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .arches.both{grid-template:206px 1fr 116px auto/330px 1fr 460px;grid-template-areas:"logo clock dates" "times times panel" "count count count" "tick tick tick"}
 .arches #times{display:grid;grid-template-columns:repeat(5,1fr);gap:22px}
 .arches .p{justify-items:center;align-content:end;padding-bottom:6cqh;grid-template-rows:auto auto auto auto}
-.arches .p svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arches .p svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;overflow:visible}
 .arches .p path{fill:var(--ivory2);stroke:var(--gold);stroke-width:5;vector-effect:non-scaling-stroke}
 .arches .p.on path{fill:var(--plum)}
 .arches .p>div{position:relative}
@@ -133,14 +133,14 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .message #pin{flex:1}.message #qr{width:380px;height:380px}.message #give{font-size:46px;max-width:480px}
 
 /* ---------- Jamaat in progress ---------- */
-#quiet{position:absolute;inset:0;background:var(--deep);color:var(--onband);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
+#quiet{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--deep);color:var(--onband);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:5}
 .inprayer #quiet{display:flex}
 #quiet svg{height:430px;margin-bottom:50px}
 #quiet h1{font-size:130px;font-weight:800;line-height:1}#quiet p{font-size:76px;margin-top:30px;color:var(--goldlt);font-weight:700}
 @media (prefers-reduced-motion:reduce){#ticker span{animation-duration:calc(var(--d,30s)*2)}}
 
 /* ---------- Picture slides ---------- */
-#slide{position:absolute;inset:0;z-index:4;display:none;grid-template-rows:minmax(0,1fr) 116px;background:var(--ivory)}
+#slide{position:absolute;top:0;right:0;bottom:0;left:0;z-index:4;display:none;grid-template-rows:minmax(0,1fr) 116px;background:var(--ivory)}
 .sliding #slide{display:grid}.sliding.noted #slide{bottom:74px}
 #stage.sliding.noted #ticker{position:absolute;grid-area:auto;left:0;right:0;bottom:0;margin:0;height:74px}
 #sBody{display:grid;min-height:0;min-width:0}#sBody.pic.txt{grid-template-columns:55fr 45fr}
@@ -178,7 +178,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #mPic .ph rect{stroke:none}
 
 /* ---------- Countdown before jamaat, and the blank screen ---------- */
-#soon,#blank{position:absolute;inset:0;z-index:5;display:none}
+#soon,#blank{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:none}
 .blank #blank{display:block;background:#000}
 .soon #soon{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--plum);color:var(--onband);text-align:center}
 #soonLab{font-size:120px;font-weight:800;line-height:1}#soonNum{font-size:520px;font-weight:800;line-height:.86;color:var(--goldlt);letter-spacing:-.02em;margin:26px 0 40px}
@@ -269,7 +269,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #jum div{align-items:center}
 .jbox #jum{gap:6px}
 .arches #jumT:not(.two){font-size:98px}
-.arches .p .ar svg.juAr{position:static;display:inline-block;inset:auto;width:2.56em;height:1.008em}
+.arches .p .ar svg.juAr{position:static;display:inline-block;top:auto;right:auto;bottom:auto;left:auto;width:2.56em;height:1.008em}
 .arches .p .ar svg.juAr path{fill:currentColor;stroke:none}
 
 /* ---------- Dark themes ---------- */
@@ -317,7 +317,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .sunpath #cLab{font-size:54px}.sunpath #cNum{order:1;font-size:84px}.sunpath #ram{order:2;margin-left:auto}
 .sunpath #dates{white-space:nowrap}.sunpath #dates #extra{white-space:pre;width:max-content;margin-left:auto}
 .sunpath #art{grid-area:times;align-self:start;height:45%;position:relative;z-index:1}
-.sunpath #art>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sunpath #art>svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;overflow:visible}
 .sunpath #art .day{fill:var(--goldlt);opacity:.42}.dark .sunpath #art .day{opacity:.2}
 .sunpath #art .ln{fill:none;stroke:var(--gold);stroke-width:6;vector-effect:non-scaling-stroke}
 .sunpath #art .hz{fill:none;stroke:var(--gold);stroke-width:2;vector-effect:non-scaling-stroke;stroke-dasharray:3 12;stroke-linecap:round}
@@ -401,12 +401,12 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .mihrab #clock .tail i{font-size:.3em;line-height:.8;order:2}.mihrab #clock .tail small{order:1;font-size:.24em;line-height:.8}
 
 /* ---------- Jumu'ah box with its date, on the designs with a shallow panel ---------- */
-#stage:is(.board,.next,.daynight,.rolling).jbox #jum{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:34px;row-gap:0;height:112px;align-items:center}
-:is(.board,.next,.daynight,.rolling) #jum div{grid-area:1/1;font-size:42px;gap:16px}
-:is(.board,.next,.daynight,.rolling) #jumAr{display:block;font-size:42px}
-:is(.board,.next,.daynight,.rolling) #jumD{display:block;grid-area:2/1;font-size:34px}
-:is(.board,.next,.daynight,.rolling) #jumT{grid-area:1/2/3/3;font-size:88px}
-:is(.board,.next,.daynight,.rolling) #jumT.two{flex-direction:column;gap:0;font-size:52px;line-height:.98}
+#stage.board.jbox #jum,#stage.next.jbox #jum,#stage.daynight.jbox #jum,#stage.rolling.jbox #jum{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:34px;row-gap:0;height:112px;align-items:center}
+.board #jum div,.next #jum div,.daynight #jum div,.rolling #jum div{grid-area:1/1;font-size:42px;gap:16px}
+.board #jumAr,.next #jumAr,.daynight #jumAr,.rolling #jumAr{display:block;font-size:42px}
+.board #jumD,.next #jumD,.daynight #jumD,.rolling #jumD{display:block;grid-area:2/1;font-size:34px}
+.board #jumT,.next #jumT,.daynight #jumT,.rolling #jumT{grid-area:1/2/3/3;font-size:88px}
+.board #jumT.two,.next #jumT.two,.daynight #jumT.two,.rolling #jumT.two{flex-direction:column;gap:0;font-size:52px;line-height:.98}
 .next #jumT{font-size:72px}.next #jum div,.next #jumAr{font-size:37px}.next #jumD{font-size:31px}.next.jbox #jum{column-gap:20px!important}
 #stage.board.jbox #panel{margin-top:138px}#stage.next.jbox #panel,#stage.daynight.jbox #panel{margin-top:128px}
 #stage.rolling.jbox #panel{margin-top:112px;padding-top:14px;padding-bottom:14px}
@@ -420,7 +420,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 /* ---------- Notices, appeal bar and the overnight screen ---------- */
 #mBar{width:8em;max-width:100%;height:.5em;border:4px solid var(--gold);background:var(--ivory);margin:.12em 0}#mBar i{display:block;height:100%;background:var(--gold)}
 #panel.stop{background:var(--plum);color:var(--onband)}#panel.stop #mSmall{color:var(--goldlt);font-size:.8em}
-#night{position:absolute;inset:0;z-index:6;display:none;background:#000;align-items:center;justify-content:center}
+#night{position:absolute;top:0;right:0;bottom:0;left:0;z-index:6;display:none;background:#000;align-items:center;justify-content:center}
 .asleep #night{display:flex}
 #nBox{text-align:center;color:#7d6535;white-space:nowrap}
 #nClock{display:block;font-size:190px;font-weight:700;line-height:1}#nNext{font-size:50px;font-weight:500}

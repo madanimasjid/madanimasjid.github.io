@@ -7,6 +7,14 @@
 <title>Madani Masjid prayer times</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
+<script>
+/* If the page cannot start (a very old TV browser), say so instead of staying blank. Plain old JavaScript on purpose. */
+window.onerror = function (m, f, l) { window.mmErr = window.mmErr || (m + ' ' + String(f).split('/').pop() + ':' + l); };
+setTimeout(function () { var c = document.getElementById('clock'); if (c && c.textContent) return;
+  var d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#fffaf0;color:#4d1240;font:28px sans-serif;padding:60px;z-index:99';
+  d.innerHTML = '<h1>Madani Masjid</h1><p>This TV\'s browser cannot show the prayer times. Please take a photo of this screen.</p><p></p>';
+  d.lastChild.textContent = (window.mmErr || 'No error given') + ' | ' + navigator.userAgent; document.body.appendChild(d); }, 12000);
+</script>
 </head>
 <body>
 <div id="stage">
@@ -29,6 +37,7 @@
     <h1></h1><p>Please switch off your mobile phone</p>
   </div>
 </div>
+<script src="legacy.js"></script>
 <script src="config.js"></script>
 <script src="timetable.js"></script>
 <script src="names.js"></script>

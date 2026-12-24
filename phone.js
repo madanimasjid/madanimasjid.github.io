@@ -101,8 +101,8 @@ function notifyDraw() {
   put('ntBtn', busyN ? 'Please wait' : 'Get notifications');
   for (const i of document.querySelectorAll('#ntPick input')) { i.closest('label').hidden = !offered(i.value); i.checked = !!(mine && mine[i.value]); i.disabled = busyN; }
 }
-const load = () => sdk ||= new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), 20000);
-  (window.OneSignalDeferred ||= []).push(async O => { try { await O.init({appId:'acd2de3a-298f-4b5f-a854-ede801d26a26', safari_web_id:'web.onesignal.auto.521cdcf4-43b8-4659-a2e2-fd037f95e0d5', serviceWorkerPath:'OneSignalSDKWorker.js', serviceWorkerParam:{scope:'/push/'}, notifyButton:{enable:false}, welcomeNotification:{disable:true}}); clearTimeout(t); ok(O); } catch (e) { clearTimeout(t); no(e); } });
+const load = () => sdk = sdk || new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), 20000);
+  (window.OneSignalDeferred = window.OneSignalDeferred || []).push(async O => { try { await O.init({appId:'acd2de3a-298f-4b5f-a854-ede801d26a26', safari_web_id:'web.onesignal.auto.521cdcf4-43b8-4659-a2e2-fd037f95e0d5', serviceWorkerPath:'OneSignalSDKWorker.js', serviceWorkerParam:{scope:'/push/'}, notifyButton:{enable:false}, welcomeNotification:{disable:true}}); clearTimeout(t); ok(O); } catch (e) { clearTimeout(t); no(e); } });
   const s = el('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.onerror = () => { clearTimeout(t); no(new Error('blocked')); }; document.head.append(s); }).catch(e => { sdk = null; throw e; });
 const tags = m => Object.fromEntries(KINDS.map(k => [k, m && m[k] ? '1' : '0']));
 async function change(work) { if (busyN) return; busyN = true; say = ''; notifyDraw(); try { await work(); } catch (e) { console.error(e); say = 'That did not work. Please check your internet connection and try again.'; } busyN = false; notifyDraw(); }

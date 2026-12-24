@@ -25,7 +25,7 @@ function now() {
 }
 
 /* ---------- Reading what people type in the sheet ---------- */
-const norm = s => String(s ?? '').trim().toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ');
+const norm = s => String(s == null ? '' : s).trim().toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ');
 function time(v, k) {                       // 1:30, 13:30, 1.30pm, 1:30 PM
   const m = norm(v).replace(/^(\d{1,2}) ?([ap]m)$/, '$1:00$2').match(/^(\d{1,2})[:. ](\d{2})(?::\d{2})?\s*([ap])?\.?m?\.?$/); if (!m) return '';
   let h = +m[1]; if (h > 23 || +m[2] > 59) return '';
@@ -104,7 +104,7 @@ function conf() {
     night: norm(S['dark screen overnight']) !== 'off', nightOn: num('dark screen starts (minutes after isha jamaat)', 60, 0, 300), nightOff: num('dark screen ends (minutes before fajr begins)', 30, 0, 240),
     appeal: norm(S['appeal bar']) !== 'off', apName: S['appeal name'] || '', apGoal: parseFloat(String(S['appeal target (£)'] || '').replace(/[^\d.]/g, '')) || 0, apGot: parseFloat(String(S['appeal raised so far (£)'] || '').replace(/[^\d.]/g, '')) || 0, remTimes: norm(S['prayer times under hadith slides']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
     blank: norm(S['during jamaat']).startsWith('blank'), soon: num('countdown before jamaat (minutes)', 5, 0, 30),
-    names: norm(S['99 names of allah'] ?? 'message panel'), rem: norm(S['hadith, duas and reminders'] ?? 'full-screen slide'), remSecs: num('seconds for each hadith, dua or name slide', 20, 5, 300),
+    names: norm(S['99 names of allah'] == null ? 'message panel' : S['99 names of allah']), rem: norm(S['hadith, duas and reminders'] == null ? 'full-screen slide' : S['hadith, duas and reminders']), remSecs: num('seconds for each hadith, dua or name slide', 20, 5, 300),
     ram: date(S['ramadan first day']) && date(S['ramadan last day']) ? {f:date(S['ramadan first day']), t:date(S['ramadan last day'])} : null,
     sehri: num('sehri ends (minutes before fajr begins)', 10, 0, 60), tarMins: num('phones-off screen at isha in ramadan (minutes)', 60, 0, 180),
     hijri: num('hijri date adjustment (days)', 0, -3, 3),
@@ -229,7 +229,7 @@ function draw() {
   put('clock', hhmm + ' ' + pad(N.getSeconds()), v => {
     const m = v.match(/^([\d:]+)(\w*) (\d+)$/), t = el('span', 'tail'); t.append(el('i', '', m[3])); if (m[2]) t.append(el('small', '', m[2]));
     $('clock').textContent = m[1]; $('clock').append(t); });
-  put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}));
+  put('greg', longDay(N));
   put('hijri', hijri(plus(N, C.hijri)));
 
   /* events: every jamaat today and tomorrow */
