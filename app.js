@@ -63,7 +63,7 @@ function setTT(rows) {
 }
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Timetable:'all'};
+const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Appeal:'setting', Timetable:'all'};
 if (window.PHONE) TABS.Phone = 'setting';       // only the phone page reads the Phone tab
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
@@ -77,7 +77,7 @@ function fold() {
   if (!D.Announcements) return;
   const sl = [], ms = [], fl = [], full = /full|slide|poster/, box = /box/, bar = /bar/;
   for (const x of D.Announcements) {
-    const w = norm(x['where it shows']), title = (x.title || '').trim(), text = (x.details || '').trim(), kind = (w.match(/reminder|main page|99/) || [''])[0], slide = !kind && (full.test(w) || !(box.test(w) || bar.test(w)));
+    const w = norm(x['where it shows']), title = (x.title || '').trim(), text = (x.details || '').trim(), kind = (w.match(/reminder|appeal|main page|99/) || [''])[0], slide = !kind && (full.test(w) || !(box.test(w) || bar.test(w)));
     if (kind) sl.push({...x, title:'', type:kind === '99' ? '99 names' : kind, announcement:''}); else if (slide) sl.push({...x, type:'', announcement:text});
     if (box.test(w)) ms.push({...x, message:title || text, 'small text':title ? text : '', also:slide});
     if (bar.test(w)) fl.push({...x, 'flash message':[title, text].filter(Boolean).join(/[.:!?]$/.test(title) ? ' ' : ': ').replace(/\s+/g, ' ')});
@@ -125,6 +125,13 @@ function conf() {
   const scr = (D.Screens || []).find(r => slug(r.screen) === me) || {};
   const show = norm(Q.get('show') || scr.show), des = norm(Q.get('design') || scr.design);
   const only = show.startsWith('announcement');
+  /* the appeal has its own tab; the older rows in Options are used only while that tab is missing */
+  const A = {}; for (const r of D.Appeal || []) A[norm(r.setting)] = r.value;
+  const cash = v => parseFloat(String(v || '').replace(/[^\d.]/g, '')) || 0, web = v => /^https:\/\/\S+$/.test(String(v || '').trim()) ? v.trim() : '';
+  const ap = D.Appeal ? {name:A['appeal name'] || '', text:A['words'] || '', pic:picUrl(A['picture link']), goal:cash(A['target (£)']), got:cash(A['raised so far (£)']), url:web(A['donation link']) || web(S['donation link']), own:!!web(A['donation link']), qr:A['words under the qr code'] || S['donation text'] || 'Scan to donate',
+      s:Math.min(300, Math.max(5, parseFloat(A['seconds']) || 20)), box:norm(A['also in the small box']) !== 'off'}
+    : {name:S['appeal name'] || '', text:'', pic:'', goal:cash(S['appeal target (£)']), got:cash(S['appeal raised so far (£)']), url:web(S['donation link']), qr:S['donation text'] || 'Scan to donate', s:20, box:true};
+  ap.on = D.Appeal ? norm(A['show the appeal']) === 'on' && !!(ap.name || ap.goal) : norm(S['appeal bar']) !== 'off' && ap.goal > 0; ap.box = ap.box && ap.goal > 0;
   return {
     only, onlyClock: norm(S['clock on announcement screens']) !== 'off',
     design: only ? 'arches' : (Object.entries({board:'board', next:'next', rolling:'rolling', mihrab:'mihrab', sun:'sunpath', round:'dial', day:'daynight'}).find(([k]) => des.startsWith(k)) || [, 'arches'])[1],
@@ -137,7 +144,7 @@ function conf() {
     chg: norm(S['jamaat change notice']) !== 'off', chgDays: num('jamaat change notice (days before)', 2, 0, 14), jan: norm(S['janazah notices']) !== 'off', juInfo: norm(S["jumu'ah details"]) !== 'off',
     stop: norm(S['no salah notice']) === 'on', stopRise: num('no salah: minutes after sunrise', 15, 0, 60), stopZaw: num('no salah: minutes before zuhr begins', 10, 0, 60), stopSet: num('no salah: minutes before sunset', 15, 0, 60),
     night: norm(S['dark screen overnight']) !== 'off', nightOn: num('dark screen starts (minutes after isha jamaat)', 60, 0, 300), nightOff: num('dark screen ends (minutes before fajr begins)', 30, 0, 240),
-    appeal: norm(S['appeal bar']) !== 'off', apName: S['appeal name'] || '', apGoal: parseFloat(String(S['appeal target (£)'] || '').replace(/[^\d.]/g, '')) || 0, apGot: parseFloat(String(S['appeal raised so far (£)'] || '').replace(/[^\d.]/g, '')) || 0, remTimes: norm(S['prayer times under hadith slides']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
+    ap, remTimes: norm(S['prayer times under hadith slides']) !== 'off', juBar: norm(S["next jumu'ah in the bottom bar"]) !== 'off', bar: norm(S['bottom bar']) !== 'off',
     blank: norm(S['during jamaat']).startsWith('blank'), soon: num('countdown before jamaat (minutes)', 5, 0, 30),
     names: norm(S['99 names of allah'] == null ? 'message panel' : S['99 names of allah']), rem: norm(S['hadith, duas and reminders'] == null ? 'full-screen slide' : S['hadith, duas and reminders']), remSecs: num('seconds for each hadith, dua or name slide', 20, 5, 300),
     ram: date(S['ramadan first day']) && date(S['ramadan last day']) ? {f:date(S['ramadan first day']), t:date(S['ramadan last day'])} : null,
@@ -183,8 +190,8 @@ function loaded(u) {
 /* a slide has words, a picture or both; a picture that will not load is left out */
 function slides(k, C, order) {
   return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && mine(x) && within(span(x.from, x.until), k)).map(x => {
-    const y = norm(x.type), kind = /^remind/.test(y) ? 'rem' : /^99|^name/.test(y) ? 'name' : /^main|^prayer/.test(y) ? 'main' : '', secs = parseFloat(x.seconds), lim = d => Math.min(kind === 'main' ? 3600 : 300, Math.max(3, secs || d)), tm = !/^(no|off|false|n)$/.test(norm(x['prayer times']));
-    if (kind) return order ? {kind, s:lim(kind === 'main' ? C.gap : C.remSecs), tm} : {};
+    const y = norm(x.type), kind = /^remind/.test(y) ? 'rem' : /^appeal/.test(y) ? 'ap' : /^99|^name/.test(y) ? 'name' : /^main|^prayer/.test(y) ? 'main' : '', secs = parseFloat(x.seconds), lim = d => Math.min(kind === 'main' ? 3600 : 300, Math.max(3, secs || d)), tm = !/^(no|off|false|n)$/.test(norm(x['prayer times']));
+    if (kind) return order ? {kind, s:lim(kind === 'main' ? C.gap : kind === 'ap' ? C.ap.s : C.remSecs), tm} : {};
     const u = picUrl(x['picture link']);
     return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:lim(C.slide), tm}; }).filter(x => x.kind || x.u || x.h || x.t);
 }
@@ -244,6 +251,22 @@ function juDetails(JF, C, f) {
 if (window.PHONE) {
   Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll});
   return;
+}
+
+/* ---------- The appeal slide ---------- */
+function drawAppeal(box, pic, money) {
+  const A = pic.ap, pc = A.goal ? Math.min(1, A.got / A.goal) : 0; box.textContent = ''; $('sBody').className = 'ap';
+  if (A.goal) {
+    const top = 40, foot = 470, y = foot - (foot - top) * pc, t = el('div', 'thermo');
+    t.innerHTML = '<svg viewBox="0 0 170 600" aria-hidden="true"><path class="glass" d="M50 45a35 35 0 0 1 70 0V452a68 68 0 1 1-70 0Z"/><circle class="fill" cx="85" cy="510" r="52"/><rect class="fill tube" x="66" width="38" rx="' + (pc > .97 ? 19 : 6) + '"/>' + [.25, .5, .75, 1].map(v => '<path class="tick" d="M126 ' + (foot - (foot - top) * v) + 'h' + (v % .5 ? 16 : 28) + '"/>').join('') + '</svg>';
+    const r = t.querySelector('.tube'); r.setAttribute('y', y); r.setAttribute('height', 520 - y); if (r.animate) { r.style.transformOrigin = '0 520px'; r.animate([{transform:'scaleY(0)'}, {transform:'none'}], {duration:1600, easing:'ease-out'}); }
+    t.append(el('b', '', Math.round(100 * A.got / A.goal) + '%')); box.append(t);
+  }
+  const m = el('div', 'apText'); m.append(el('h2', '', A.name || 'Appeal')); if (A.text) m.append(el('p', '', A.text));
+  if (A.goal) { const p = el('p', 'sum'); p.append(el('b', '', money(A.got)), el('span', '', 'raised of ' + money(A.goal))); m.append(p); } box.append(m);
+  if (pic.u) { const i = el('img', 'apPic'); i.referrerPolicy = 'no-referrer'; i.src = pic.u; box.append(i); }
+  if (A.url) { const q = qrcode(0, 'M'), c = el('div', 'apQr'), g = el('div'); q.addData(A.url); q.make(); g.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); c.append(g, el('p', '', A.qr)); box.append(c); }
+  let z = 120; do { m.style.fontSize = z + 'px'; z -= 4; } while (z > 30 && (m.scrollHeight > m.clientHeight || m.scrollWidth > m.clientWidth));
 }
 
 /* ---------- Drawing ---------- */
@@ -329,7 +352,7 @@ function draw() {
     if (C.names.includes('panel') && NM.length) msgs.push({pool:NM}); if (C.rem.includes('panel') && recs.length) msgs.push({pool:recs});
   }
   if (C.mode !== 'times' || roll) {
-    msgs.push(...inf.map(x => ({...x, s:x.p, info:1}))); if (C.appeal && C.apGoal > 0) msgs.push({h:C.apName || 'Appeal', t:money(C.apGot) + ' raised', s:'Target ' + money(C.apGoal), info:1, pc:Math.min(1, C.apGot / C.apGoal)});
+    msgs.push(...inf.map(x => ({...x, s:x.p, info:1}))); if (C.ap.on && C.ap.box) msgs.push({h:C.ap.name || 'Appeal', t:money(C.ap.got) + ' raised', s:'Target ' + money(C.ap.goal), info:1, pc:Math.min(1, C.ap.got / C.ap.goal)});
     if (urgent.length) { const L = msgs.splice(0); if (!L.length) msgs.push(...urgent); else L.concat(urgent.length > L.length ? L.slice(0, urgent.length - L.length) : []).forEach((x, i) => msgs.push(urgent[i % urgent.length], x)); }
     if (stop) msgs.splice(0, msgs.length, {t:'No salah now', s:'Until ' + stop, stop:1});
   }
@@ -345,16 +368,17 @@ function draw() {
   const own0 = slides(key(N), C), own = own0.slice(), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
   if (C.names.includes('slide')) { const nm = NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', s:C.remSecs, name:1, tm:C.remTimes})); if (lib.length) { const m = []; nm.forEach((x, i) => m.push(x, lib[i % lib.length])); lib.splice(0, lib.length, ...m); } else lib.push(...nm); }
   if (inf.length && N.getDay() === 5 && key(JF) === key(N)) own.push(...inf.map(x => ({u:'', h:x.h, t:x.t + (x.s ? '\n' + x.s : ''), s:C.slide, tm:true})));
+  const appeal = C.ap.on ? {ap:C.ap, u:C.ap.pic && loaded(C.ap.pic) ? C.ap.pic : '', h:'', t:'', s:C.ap.s, tm:true} : null; if (appeal) own.push(appeal);
   let seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
   /* his own running order: used as soon as one row in Slides is a Reminder, 99 names or Main page */
   let run = slides(key(N), C, true); if (run.some(x => x.kind)) {
-    const turn = {rem:recs.map(x => ({u:'', ...x, ref:x.s})), name:NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', name:1}))}; run = run.filter(x => !turn[x.kind] || turn[x.kind].length);
-    if (own.length > own0.length) run.push(...own.slice(own0.length));
+    const turn = {ap:appeal ? [appeal] : [], rem:recs.map(x => ({u:'', ...x, ref:x.s})), name:NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', name:1}))}; run = run.filter(x => !turn[x.kind] || turn[x.kind].length);
+    run.push(...own.slice(own0.length).filter(x => !x.ap || !run.some(y => y.kind === 'ap')));
     if (!run.some(x => x.kind === 'main')) run.unshift({kind:'main', s:C.gap});
     if (jz.length) run = run.flatMap((x, i) => x.kind === 'main' ? [x, ...jz.map(janSlide)] : [x]);
     /* each time round, the reminders carry on from where they had got to */
     const T = run.reduce((t, x) => t + x.s, 0), round = Math.floor(N / 1000 / T), at0 = {};
-    run = run.map(x => { const L = turn[x.kind]; if (!L) return x; const each = run.filter(y => y.kind === x.kind).length, i = at0[x.kind] = (at0[x.kind] || 0) + 1; return {...L[(round * each + i - 1) % L.length], s:x.s, tm:x.tm && C.remTimes}; });
+    run = run.map(x => { const L = turn[x.kind]; if (!L) return x; const each = run.filter(y => y.kind === x.kind).length, i = at0[x.kind] = (at0[x.kind] || 0) + 1; return {...L[(round * each + i - 1) % L.length], s:x.s, tm:x.tm && (x.kind === 'ap' || C.remTimes)}; });
   } else run = null;
   if (jz.length) { const J = jz.map(janSlide); seq = seq.length ? seq.flatMap((x, i) => i % 2 ? [x] : [J[i / 2 % J.length], x]) : J; }
   /* overnight: from after Isha until just before Fajr */
@@ -367,7 +391,7 @@ function draw() {
   /* duas after jamaat: once each, straight after the phones-off screen */
   /* a screen with nothing but announcements and posters, one after another */
   if (C.only) { const J = jz.map(x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide)}));
-    const all = [...J, ...own0.map(x => ({...x, tm:false})), ...plain.map(x => ({u:'', h:'', a:x.a || '', t:x.t || '', ref:x.s || '', s:C.each}))];
+    const all = [...J, ...own0.map(x => ({...x, tm:false})), ...(appeal ? [{...appeal, tm:false}] : []), ...plain.map(x => ({u:'', h:'', a:x.a || '', t:x.t || '', ref:x.s || '', s:C.each}))];
     if (!all.length) all.push({u:'', h:'', a:'', t:'Welcome to Madani Masjid', ref:'', s:60});
     let q = Math.floor(N / 1000) % all.reduce((t, x) => t + x.s, 0); for (const x of all) { if (q < x.s) { pic = x; break; } q -= x.s; }
     notes.length = 0; put('oClock', hhmm); $('oClock').classList.toggle('off', !C.onlyClock || !!(pic.u && !pic.h && !pic.t)); }
@@ -427,6 +451,7 @@ function draw() {
   /* several short lines with matching meanings, such as the tasbeeh, sit side by side */
   const trio = pic && pic.a ? [pic.a.split('\n').filter(Boolean), (pic.t || '').split('\n').filter(Boolean)] : [[], []], cols = trio[0].length > 1 && trio[0].length < 5 && trio[0].length === trio[1].length;
   if (pic) put('pic', JSON.stringify([C.only, pic, !!notes.length, document.fonts && document.fonts.status]), () => {
+    $('sBody').classList.toggle('ap', !!pic.ap); if (pic.ap) return drawAppeal($('sAp'), pic, money);
     const B = $('sBody'), o = B.querySelector('img'), W = $('sText'), hasT = !!(pic.h || pic.t || pic.a);
     B.className = (pic.u ? 'pic' : '') + (hasT ? ' txt' : ''); if (pic.u) { o.referrerPolicy = 'no-referrer'; o.src = pic.u; } else o.removeAttribute('src');
     $('sTitle').textContent = pic.h; $('sTitle').classList.toggle('off', !pic.h); $('sPara').textContent = pic.t; $('sPara').classList.toggle('off', !pic.t);

@@ -72,9 +72,11 @@ function draw() {
   put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(x => note(...x))] : [])));
 
   /* donations */
-  const ap1 = ph('appeal bar') && C.apGoal > 0, give = C.giveUrl && ph('donate button'), m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
+  const Z = C.ap, ap1 = ph('appeal bar') && Z.on, give = C.giveUrl && ph('donate button'), m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
   $('give').hidden = !give && !ap1; $('gLink').hidden = !give; if (give) $('gLink').href = C.giveUrl;
-  put('appeal', ap1 ? JSON.stringify([C.apName, C.apGot, C.apGoal]) : '', () => { const a = $('appeal'); a.textContent = ''; if (!ap1) return; const i = el('i'), b = el('b'); b.style.width = Math.min(100, C.apGot / C.apGoal * 100) + '%'; i.append(b); a.append(el('h2', '', C.apName || 'Appeal'), el('p', '', `${m$(C.apGot)} raised of ${m$(C.apGoal)}`), i); });
+  put('appeal', ap1 ? JSON.stringify(Z) : '', () => { const a = $('appeal'); a.textContent = ''; if (!ap1) return; a.append(el('h2', '', Z.name || 'Appeal')); if (Z.pic) { const m = el('img'); m.referrerPolicy = 'no-referrer'; m.alt = ''; m.onerror = () => m.remove(); m.src = Z.pic; a.append(m); } if (Z.text) a.append(el('p', '', Z.text));
+    if (Z.goal) { const i = el('i'), b = el('b'); b.style.width = Math.min(100, Z.got / Z.goal * 100) + '%'; i.append(b); a.append(el('p', '', `${m$(Z.got)} raised of ${m$(Z.goal)}`), i); }
+    if (Z.own) { const l = el('a', 'wide', 'Donate to this appeal'); l.href = Z.url; l.target = '_blank'; l.rel = 'noopener'; a.append(l); } });
 
   /* one hadith, dua or ayah a day, in the order of the Reminders tab */
   const ram = C.ram && within(C.ram, key(N)), recs = !ph('dua or hadith of the day') ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
