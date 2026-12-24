@@ -91,3 +91,5 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #addBtn{margin-top:.75rem}
 @media (max-width:350px){#month table th,#month table td{font-size:.9375rem}#nTime{font-size:3.75rem}}
 #off{text-align:center;font-size:1.375rem;font-weight:700;padding:3rem 1rem}
+#flash{background:var(--goldlt);font-weight:700;text-align:center;padding:.7rem 1rem;margin-bottom:.75rem;overflow-wrap:anywhere}
+#flash p+p{border-top:1px solid #4d124040;margin-top:.5rem;padding-top:.5rem}

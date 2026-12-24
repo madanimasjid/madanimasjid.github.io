@@ -19,6 +19,11 @@ function draw() {
 
   put('hijri', P.hijri(plus(N, C.hijri))); put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', ''));
 
+  /* flash messages: a still strip at the top. Options, "Flash messages on phones" */
+  const fl = (D.Options || []).some(x => norm(x.setting) === 'flash messages on phones' && norm(x.value) === 'off') ? [] :
+    (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
+  $('flash').hidden = !fl.length; put('flash', JSON.stringify(fl), () => $('flash').replaceChildren(...fl.map(t => el('p', '', t))));
+
   /* next Jamaat, or the one going on now */
   const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of P.day(d, C) || []) p.j.forEach(t => ev.push({p, t, o, at:at(d, t)})); }
   const next = ev.find(e => e.at > N), busy = ev.filter(e => e.at <= N && N - e.at < 5 * 6e4).pop(), e = busy || next;
