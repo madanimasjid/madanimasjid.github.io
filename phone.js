@@ -20,7 +20,7 @@ function draw() {
   const big = (e, t) => { e.textContent = bare(t); if (!C.h24) e.append(el('small', '', ap(t))); return e; };
   const left = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + m % 60 + 'm'; };
 
-  put('hijri', P.hijri(plus(N, C.hijri))); put('greg', N.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', ''));
+  put('hijri', P.hijri(plus(N, C.hijri))); put('greg', P.longDay(N));
 
   /* flash messages: a still strip at the top */
   const fl = !ph('flash messages') ? [] :
@@ -39,7 +39,7 @@ function draw() {
 
   /* one day's times */
   const d = plus(N, off), list = P.day(d, C), r = P.TT.get(key(d));
-  put('dName', off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'}).replace(',', ''));
+  put('dName', off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : P.DAYS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + P.MONTHS[d.getMonth()].slice(0, 3));
   $('prev').disabled = key(d) <= first; $('fwd').disabled = key(d) >= last;
   put('rows', JSON.stringify([list, r, C.h24, !off && e && !e.o && e.p.k]), () => { const b = $('rows'); b.textContent = ''; if (!list) { const t = el('tr'), c = el('td', '', 'No timetable for this day yet.'); c.colSpan = 3; t.append(c); b.append(t); return; }
     const sun = (n, t) => { if (!t) return; const x = el('tr', 'sun'), h = el('th', '', n), c = el('td'); h.scope = 'row'; c.append(big(el('span'), t)); x.append(h, c, el('td')); b.append(x); };
@@ -49,10 +49,10 @@ function draw() {
 
   /* the month */
   if (!$('month').hidden) { const m = new Date(N.getFullYear(), N.getMonth() + mOff, 1), ym = key(m).slice(0, 7), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-    put('mName', m.toLocaleDateString('en-GB', {month:'long', year:'numeric'})); $('mPrev').disabled = ym <= first.slice(0, 7); $('mFwd').disabled = ym >= last.slice(0, 7);
+    put('mName', P.MONTHS[m.getMonth()] + ' ' + m.getFullYear()); $('mPrev').disabled = ym <= first.slice(0, 7); $('mFwd').disabled = ym >= last.slice(0, 7);
     const all = Array.from({length:n}, (_, i) => P.day(plus(m, i), C));
     put('mRows', JSON.stringify([ym, which, C.h24, key(N), all]), () => { const b = $('mRows'); b.textContent = ''; all.forEach((q, i) => { const g = plus(m, i); if (!q) return;
-      const x = el('tr', key(g) === key(N) ? 'on' : g.getDay() === 5 ? 'fri' : ''), h = el('th', '', g.toLocaleDateString('en-GB', {weekday:'short'}).slice(0, 3) + ' ' + (i + 1)); h.scope = 'row'; x.append(h);
+      const x = el('tr', key(g) === key(N) ? 'on' : g.getDay() === 5 ? 'fri' : ''), h = el('th', '', P.DAYS[g.getDay()].slice(0, 3) + ' ' + (i + 1)); h.scope = 'row'; x.append(h);
       q.forEach(p => { const c = el('td'); (which === 'j' ? p.j : [p.st]).forEach((t, z) => { if (z) c.append(el('br')); c.append(bare(t)); }); x.append(c); }); b.append(x); }); }); }
 
   /* Jumu'ah: this Friday until its last Jamaat is over */

@@ -172,7 +172,9 @@ function day(d, C) {
 }
 
 /* ---------- Notices worked out by the screen ---------- */
-const longDay = d => d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '');
+/* names written out here, because some TV browsers do not know them */
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const longDay = d => DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
 /* a jamaat time that is about to change, or changed today */
 function changes(N, C, f) {
   const out = [], inRam = d => C.ram && within(C.ram, key(d)), get = (d, k) => (day(d, C) || []).find(p => p.k === k);
@@ -204,7 +206,7 @@ function juDetails(JF, C, f) {
 }
 
 if (window.PHONE) {
-  Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, changes, janazah, juDetails, hijri, longDay, TT, me, sheet:() => D, pull:pullAll});
+  Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll});
   return;
 }
 
@@ -259,7 +261,7 @@ function draw() {
   if (jd && N.getDay() === 5 && N > +at(JF, jd[1].j[jd[1].j.length - 1]) + C.juMins * 6e4) { JF = plus(N, 7); jd = day(JF, C); }
   if (box && jd) { const js = jd[1].j;
     put('jumT', js.map(f).join('|'), () => { $('jumT').textContent = ''; $('jumT').className = js.length > 1 ? 'two' : ''; js.forEach(t => $('jumT').append(big(el('em'), t))); });
-    put('jumD', key(JF) === key(N) ? 'Today' : JF.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '')); }
+    put('jumD', key(JF) === key(N) ? 'Today' : longDay(JF)); }
   if (bar) extra = rl ? sun.join('\n') : tom && turn8 ? "Tomorrow's times" : box ? '' : ju;
   else { /* no room for a bar: these take turns under the date */
     const one = t => gapTxt === ', ' || roll ? t : t + '\n\u00a0', turns = [sun.join(gapTxt)];
@@ -298,7 +300,7 @@ function draw() {
   const mode = roll && C.mode !== 'message' && (msgs.length || donate) ? 'both' : !msgs.length && !donate ? 'times' : C.mode;
   const notes = (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && mine(x) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   { const g = (12 - N.getDay()) % 7, over = !g && (day(N, C) || []).some(p => p.ju && at(N, p.j[p.j.length - 1]) < N), F = plus(N, over ? 7 : g), q = day(F, C);
-    if (q && C.juBar) notes.push(`Jumu'ah on ${F.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'}).replace(',', '')}: ${q[1].j.map(f).join(' and ')}`); }
+    if (q && C.juBar) notes.push(`Jumu'ah on ${longDay(F)}: ${q[1].j.map(f).join(' and ')}`); }
   notes.unshift(...(stop ? ['No salah now, until ' + stop] : []), ...jz.map(x => ['Janazah: ' + x.name, x.when, x.place].filter(Boolean).join(', ')), ...chg.map(c => `${c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time'} from ${c.when}: ${c.list.map(x => x.en + ' ' + x.now).join(', ')}`));
   if (!C.bar) notes.length = 0;
   put('pal', JSON.stringify(C.pal), () => { document.documentElement.classList.toggle('dark', !!C.pal.dark); for (const [n, c] of Object.entries(C.pal)) if (n !== 'dark') document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
