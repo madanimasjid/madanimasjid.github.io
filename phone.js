@@ -68,7 +68,7 @@ function draw() {
     ...(ph('jamaat change notice') ? P.changes(N, C, f).map(c => [(c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time') + ' from ' + c.when, c.list.map(x => `${x.en} ${x.now} (was ${x.was})`).join('\n')]) : [])];
   put('urgent', JSON.stringify(top), () => $('urgent').replaceChildren(...top.map(x => note(...x))));
   const news = [...(ph('posters and events') ? P.slides(key(N), C) : []).map(x => [x.h, x.t, x.u]),
-    ...(ph('announcements') ? D.Messages || [] : []).filter(x => here(x) && x.message && P.mine(x) && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
+    ...(ph('announcements') ? D.Messages || [] : []).filter(x => here(x) && x.message && !(x.also && ph('posters and events')) && P.mine(x) && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
   put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(x => note(...x))] : [])));
 
   /* donations */

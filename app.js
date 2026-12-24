@@ -63,13 +63,28 @@ function setTT(rows) {
 }
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Timetable:'all'};
+const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Timetable:'all'};
 if (window.PHONE) TABS.Phone = 'setting';       // only the phone page reads the Phone tab
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
 if (window.TEST_DATA) D = window.TEST_DATA;
-setTT(D.Timetable);
+/* One Announcements tab feeds the slides, the small box and the gold bar, by what is chosen in "Where it shows".
+   The older separate tabs (and Options, now part of Settings) are only read while the new ones are not there. */
+const old = tab => D.Announcements && /^(Messages|Slides|Flash messages)$/.test(tab) || tab === 'Options' && (D.Settings || []).some(r => norm(r.setting) === 'bottom bar');
+function fold() {
+  if (old('Options')) delete D.Options;
+  if (!D.Announcements) return;
+  const sl = [], ms = [], fl = [], full = /full|slide|poster/, box = /box/, bar = /bar/;
+  for (const x of D.Announcements) {
+    const w = norm(x['where it shows']), title = (x.title || '').trim(), text = (x.details || '').trim(), kind = (w.match(/reminder|main page|99/) || [''])[0], slide = !kind && (full.test(w) || !(box.test(w) || bar.test(w)));
+    if (kind) sl.push({...x, title:'', type:kind === '99' ? '99 names' : kind, announcement:''}); else if (slide) sl.push({...x, type:'', announcement:text});
+    if (box.test(w)) ms.push({...x, message:title || text, 'small text':title ? text : '', also:slide});
+    if (bar.test(w)) fl.push({...x, 'flash message':[title, text].filter(Boolean).join(/[.:!?]$/.test(title) ? ' ' : ': ').replace(/\s+/g, ' ')});
+  }
+  D.Slides = sl; D.Messages = ms; D['Flash messages'] = fl;
+}
+fold(); setTT(D.Timetable);
 
 const cell = c => { if (!c || c.v == null) return '';
   const v = c.v; let m;
@@ -83,12 +98,12 @@ function pull(tab) {
   const cb = 'mm_cb' + (++n), s = document.createElement('script');
   const done = () => { clearTimeout(tm); s.remove(); setTimeout(() => delete window[cb], 30000); };
   const tm = setTimeout(done, 20000);
-  window[cb] = r => { done();
+  window[cb] = r => { done(); if (old(tab)) return;
     if (!r || r.status === 'error' || !r.table) return;
     const h = r.table.cols.map(c => norm(c.label));
     if (h[0] !== TABS[tab]) return;           // tab renamed or missing: keep what we had
     D[tab] = r.table.rows.map(x => Object.fromEntries(h.map((l, i) => [l, cell(x.c[i])])));
-    if (tab === 'Timetable') setTT(D[tab]);
+    if (tab === 'Timetable') setTT(D[tab]); if (tab === 'Announcements' || tab === 'Settings') fold();
     try { localStorage.setItem(SK, JSON.stringify(D)); } catch (e) {}
     draw();
   };
@@ -96,7 +111,7 @@ function pull(tab) {
   s.src = `https://docs.google.com/spreadsheets/d/${sheet}/gviz/tq?sheet=${encodeURIComponent(tab)}&headers=1${tab === 'Timetable' ? '&tq=' + encodeURIComponent('select O') : ''}&tqx=responseHandler:${cb}&_=${Date.now()}`;
   document.head.appendChild(s);
 }
-const pullAll = () => sheet && Object.keys(TABS).forEach(pull);
+const pullAll = () => sheet && Object.keys(TABS).filter(t => !old(t)).forEach(pull);
 
 /* ---------- Settings ---------- */
 const on = x => !/^(no|off|false|n)$/.test(norm(x.show));      // the Show column; empty means yes
@@ -302,12 +317,12 @@ function draw() {
 
   const donate = !!C.giveUrl;
   /* everything the message panel takes turns showing */
-  const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && mine(x) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text']}));
+  const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && mine(x) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text'], also:x.also}));
   const recs = (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || !!rl)).map(x => ({a:x.arabic, t:x.english, s:x.reference, h:x.type}));
   const inSheet = (D['99 names'] || []).filter(x => x.name || x.arabic);   // the sheet's list, or the built-in one if that tab is missing
   const NM = inSheet.length ? inSheet.filter(on).map(x => ({a:x.arabic, t:x.name, s:x.meaning, name:1})) : (window.NAMES || []).map(x => ({a:x[0], t:x[1], s:x[2], name:1}));
   if (C.msg) msgs.unshift({t:C.msg});
-  const plain = msgs.slice();
+  const plain = msgs.filter(x => !x.also);      // on a screen of announcements only, one that is a slide as well is not shown twice
   if (C.addr && (C.mode === 'both' || (roll && C.mode !== 'message'))) msgs.unshift({hello:1, t:'Madani Masjid', s:'Madina House, Walsall Street\nWednesbury, WS10 9EL'});
   if (C.mode === 'both' || roll) {
     if (rl) msgs.unshift({h:'Ramadan ' + hijri(plus(tom ? plus(N, 1) : N, C.hijri)).replace(/ .*/, ''), t:`Sehri ends ${f(list[0].sehri)}\nIftar ${f(list[3].iftar)}`});
