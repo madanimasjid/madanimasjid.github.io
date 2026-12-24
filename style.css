@@ -448,3 +448,12 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #sBody .apPic{display:block;flex:none;width:480px;height:100%;object-fit:contain;margin-left:46px}
 .apQr{flex:none;width:310px;margin-left:46px;text-align:center}.apQr>div{background:#fff;padding:20px;line-height:0}.apQr svg{width:100%;height:auto}.apQr p{font-size:40px;font-weight:800;line-height:1.1;margin-top:18px}
 .only #sBody.ap{margin:48px}.only #sBody.ap #sAp{padding:60px 90px 100px}.only .apQr{width:350px}.only #sBody .apPic{width:480px}
+
+/* ---------- Jumu'ah collections ---------- */
+#sBody.coll #sAp{padding:14px 70px}
+.colBox{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.colBox h2{font-size:1.2em;font-weight:800;line-height:1.05;margin-bottom:.15em}.colBox h2 span{font-size:.68em;font-weight:700;color:var(--gold);margin-left:.5em}
+.colBox table{border-collapse:collapse;width:100%;line-height:1.16}
+.colBox th,.colBox td{text-align:right;font-weight:700;padding:.06em .35em}.colBox th{font-size:.72em;color:var(--gold)}.colBox td{border-top:2px solid var(--rule)}
+.colBox th:first-child,.colBox td:first-child{text-align:left}.colBox td:last-child{font-weight:800}
+.colBox .tot td{background:var(--plum);color:var(--onband);font-weight:800;border-top:0;font-size:1.12em;padding:.08em .31em}.colBox .tot td:last-child{color:var(--goldlt)}
