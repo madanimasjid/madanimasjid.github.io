@@ -94,8 +94,14 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #flash{background:var(--goldlt);font-weight:700;text-align:center;padding:.7rem 1rem;margin-bottom:.75rem;overflow-wrap:anywhere}
 #flash p+p{border-top:1px solid #4d124040;margin-top:.5rem;padding-top:.5rem}
 #notify{background:var(--ivory2);padding:1rem 1.125rem}
-#ntPick{margin:.5rem 0}
+#ntPick{margin:.75rem 0 1.25rem}
 #ntPick label{display:flex;align-items:center;gap:.75rem;min-height:3rem;font-weight:700;cursor:pointer}
 #ntPick input{width:1.5rem;height:1.5rem;accent-color:var(--plum);flex:none}
 #ntBtn{margin-top:.75rem}
 #ntBtn:disabled{opacity:.6}
+#ntDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--plum);padding:1.375rem 1.25rem}
+#ntDlg::backdrop{background:#2f0a28b3}
+#ntDone{background:var(--plum);color:var(--ivory)}
+#ntStop,#ntOpen{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+#ntOpen{margin:0 auto 1rem}
+#ntMsg{margin-bottom:.9rem}

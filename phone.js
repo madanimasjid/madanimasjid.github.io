@@ -90,13 +90,15 @@ const able = 'Notification' in window && 'serviceWorker' in navigator && 'PushMa
 const home = matchMedia('(display-mode: standalone)').matches || navigator.standalone, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function notifyDraw() {
   const on = (set('phone notifications') === 'on' || new URLSearchParams(location.search).has('notify')) && KINDS.some(offered) && (able || (apple && !home));
-  $('notify').hidden = !on; if (!on) return;
+  if (!on) { $('notify').hidden = $('ntOpen').hidden = true; return; }
   const mins = mins0(set('minutes before jamaat')), ready = able && !(apple && !home), blocked = ready && Notification.permission === 'denied';
   put('ntJ', mins ? `Jamaat, ${mins} minutes before` : 'When Jamaat starts');
-  put('ntTxt', say || (!ready ? 'To get notifications on an iPhone, first add this page to your home screen: tap Share, then Add to Home Screen. Then open it from there.'
-    : blocked ? 'Notifications are blocked for this page. You can allow them in your phone\'s settings.' : mine ? 'Choose what you would like to be told about.' : 'Be told about Namaz times, Jamaat, announcements and janazah on this phone.'));
-  $('ntPick').hidden = !mine || !ready || blocked; $('ntBtn').hidden = !ready || blocked; $('ntBtn').disabled = busyN;
-  put('ntBtn', busyN ? 'Please wait' : mine ? 'Stop notifications' : 'Get notifications');
+  /* the page only invites people; once they have answered, the settings open from the button at the bottom */
+  $('notify').hidden = !!mine || blocked; $('ntOpen').hidden = !mine && !blocked;
+  put('ntTxt', say || (ready ? 'Be told about Namaz times, Jamaat, announcements and janazah on this phone.' : 'To get notifications on an iPhone, first add this page to your home screen: tap Share, then Add to Home Screen. Then open it from there.'));
+  put('ntMsg', say || (blocked ? 'Notifications are blocked for this page. You can allow them in your phone\'s settings.' : 'Choose what you would like to be told about.'));
+  $('ntPick').hidden = $('ntStop').hidden = !mine || blocked; $('ntBtn').hidden = !ready; $('ntBtn').disabled = $('ntStop').disabled = busyN;
+  put('ntBtn', busyN ? 'Please wait' : 'Get notifications');
   for (const i of document.querySelectorAll('#ntPick input')) { i.closest('label').hidden = !offered(i.value); i.checked = !!(mine && mine[i.value]); i.disabled = busyN; }
 }
 const load = () => sdk ||= new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), 20000);
@@ -104,10 +106,14 @@ const load = () => sdk ||= new Promise((ok, no) => { const t = setTimeout(() => 
   const s = el('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.onerror = () => { clearTimeout(t); no(new Error('blocked')); }; document.head.append(s); }).catch(e => { sdk = null; throw e; });
 const tags = m => Object.fromEntries(KINDS.map(k => [k, m && m[k] ? '1' : '0']));
 async function change(work) { if (busyN) return; busyN = true; say = ''; notifyDraw(); try { await work(); } catch (e) { console.error(e); say = 'That did not work. Please check your internet connection and try again.'; } busyN = false; notifyDraw(); }
-$('ntBtn').addEventListener('click', () => mine
-  ? change(async () => { const O = await load(); await O.User.PushSubscription.optOut(); O.User.addTags(tags(null)); mine = null; save(null); })
-  : change(async () => { const p = await Notification.requestPermission(); if (p !== 'granted') { say = p === 'denied' ? '' : 'Notifications were not allowed.'; return; }      // asked first, straight from the tap, as iPhones insist
-      const O = await load(); await O.User.PushSubscription.optIn(); if (!O.User.PushSubscription.optedIn) throw new Error('not subscribed'); const m = Object.fromEntries(KINDS.map(k => [k, true])); O.User.addTags(tags(m)); mine = m; save(m); }));
+const dlg = $('ntDlg');
+$('ntOpen').addEventListener('click', () => { say = ''; notifyDraw(); dlg.showModal(); });
+$('ntDone').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });      // a tap outside the box
+$('ntStop').addEventListener('click', () => change(async () => { const O = await load(); await O.User.PushSubscription.optOut(); O.User.addTags(tags(null)); mine = null; save(null); dlg.close(); }));
+$('ntBtn').addEventListener('click', () =>
+  change(async () => { const p = await Notification.requestPermission(); if (p !== 'granted') { say = p === 'denied' ? '' : 'Notifications were not allowed.'; return; }      // asked first, straight from the tap, as iPhones insist
+      const O = await load(); await O.User.PushSubscription.optIn(); if (!O.User.PushSubscription.optedIn) throw new Error('not subscribed'); const m = Object.fromEntries(KINDS.map(k => [k, true])); O.User.addTags(tags(m)); mine = m; save(m); notifyDraw(); dlg.showModal(); }));
 for (const i of document.querySelectorAll('#ntPick input')) i.addEventListener('change', () => { const m = {...mine, [i.value]:i.checked}; change(async () => { const O = await load(); O.User.addTags(tags(m)); mine = m; save(m); }); });
 if (mine && able && Notification.permission === 'granted') load().catch(() => {});
 
