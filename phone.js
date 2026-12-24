@@ -24,6 +24,8 @@ function draw() {
     (D['Flash messages'] || []).filter(x => on(x) && x['flash message'] && (!norm(x.screen) || slug(x.screen) === 'phone') && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   $('flash').hidden = !fl.length; put('flash', JSON.stringify(fl), () => $('flash').replaceChildren(...fl.map(t => el('p', '', t))));
 
+  notifyDraw();
+
   /* next Jamaat, or the one going on now */
   const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of P.day(d, C) || []) p.j.forEach(t => ev.push({p, t, o, at:at(d, t)})); }
   const next = ev.find(e => e.at > N), busy = ev.filter(e => e.at <= N && N - e.at < 5 * 6e4).pop(), e = busy || next;
@@ -75,6 +77,36 @@ function draw() {
   const ram = C.ram && within(C.ram, key(N)), recs = C.rem === 'off' ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
   $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
 }
+
+/* ---------- Notifications (OneSignal). Nothing from OneSignal loads until someone asks for them. ---------- */
+const NK = 'mm-notify', KINDS = ['jamaat', 'news', 'janazah'], old = () => { try { return JSON.parse(localStorage.getItem(NK)); } catch (e) { return null; } }, save = v => { try { v ? localStorage.setItem(NK, JSON.stringify(v)) : localStorage.removeItem(NK); } catch (e) {} };
+let mine = old(), busyN = false, say = '', sdk;
+const opt = l => { const r = (P.sheet().Options || []).find(x => norm(x.setting) === l); return r ? norm(r.value) : ''; };
+const offered = k => opt({jamaat:'notify: jamaat reminders', news:'notify: announcements', janazah:'notify: janazah'}[k]) !== 'off';
+const able = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+const home = matchMedia('(display-mode: standalone)').matches || navigator.standalone, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function notifyDraw() {
+  const on = (opt('phone notifications') === 'on' || new URLSearchParams(location.search).has('notify')) && KINDS.some(offered) && (able || (apple && !home));
+  $('notify').hidden = !on; if (!on) return;
+  const mins = parseInt(opt('notify: minutes before jamaat')) || 15, ready = able && !(apple && !home), blocked = ready && Notification.permission === 'denied';
+  put('ntJ', `Jamaat reminders, ${mins} minutes before`);
+  put('ntTxt', say || (!ready ? 'To get notifications on an iPhone, first add this page to your home screen: tap Share, then Add to Home Screen. Then open it from there.'
+    : blocked ? 'Notifications are blocked for this page. You can allow them in your phone\'s settings.' : mine ? 'Choose what you would like to be told about.' : 'Be told about Jamaat times, announcements and janazah on this phone.'));
+  $('ntPick').hidden = !mine || !ready || blocked; $('ntBtn').hidden = !ready || blocked; $('ntBtn').disabled = busyN;
+  put('ntBtn', busyN ? 'Please wait' : mine ? 'Stop notifications' : 'Get notifications');
+  for (const i of document.querySelectorAll('#ntPick input')) { i.closest('label').hidden = !offered(i.value); i.checked = !!(mine && mine[i.value]); i.disabled = busyN; }
+}
+const load = () => sdk ||= new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), 20000);
+  (window.OneSignalDeferred ||= []).push(async O => { try { await O.init({appId:'acd2de3a-298f-4b5f-a854-ede801d26a26', safari_web_id:'web.onesignal.auto.521cdcf4-43b8-4659-a2e2-fd037f95e0d5', serviceWorkerPath:'OneSignalSDKWorker.js', serviceWorkerParam:{scope:'/push/'}, notifyButton:{enable:false}, welcomeNotification:{disable:true}}); clearTimeout(t); ok(O); } catch (e) { clearTimeout(t); no(e); } });
+  const s = el('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.onerror = () => { clearTimeout(t); no(new Error('blocked')); }; document.head.append(s); }).catch(e => { sdk = null; throw e; });
+const tags = m => Object.fromEntries(KINDS.map(k => [k, m && m[k] ? '1' : '0']));
+async function change(work) { if (busyN) return; busyN = true; say = ''; notifyDraw(); try { await work(); } catch (e) { console.error(e); say = 'That did not work. Please check your internet connection and try again.'; } busyN = false; notifyDraw(); }
+$('ntBtn').addEventListener('click', () => mine
+  ? change(async () => { const O = await load(); await O.User.PushSubscription.optOut(); O.User.addTags(tags(null)); mine = null; save(null); })
+  : change(async () => { const p = await Notification.requestPermission(); if (p !== 'granted') { say = p === 'denied' ? '' : 'Notifications were not allowed.'; return; }      // asked first, straight from the tap, as iPhones insist
+      const O = await load(); await O.User.PushSubscription.optIn(); if (!O.User.PushSubscription.optedIn) throw new Error('not subscribed'); const m = Object.fromEntries(KINDS.map(k => [k, true])); O.User.addTags(tags(m)); mine = m; save(m); }));
+for (const i of document.querySelectorAll('#ntPick input')) i.addEventListener('change', () => { const m = {...mine, [i.value]:i.checked}; change(async () => { const O = await load(); O.User.addTags(tags(m)); mine = m; save(m); }); });
+if (mine && able && Notification.permission === 'granted') load().catch(() => {});
 
 const click = (id, f) => $(id).addEventListener('click', () => { f(); draw(); });
 click('prev', () => off--); click('fwd', () => off++); click('mPrev', () => mOff--); click('mFwd', () => mOff++);
