@@ -166,7 +166,7 @@ function conf() {
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
     ju1: time(S["jumu'ah first jamaat"], 'zuhr'), ju2: time(S["jumu'ah second jamaat"], 'zuhr'),
     mins: num('phones-off screen (minutes)', 10, 0, 60), minsBy: ['fajr', 'zuhr', 'asr', 'maghrib', 'isha'].reduce((o, k) => { o[k] = num('phones-off screen at ' + k + ' (minutes)', num('phones-off screen (minutes)', 10, 0, 60), 0, 90); return o; }, {}), eidMins: num('phones-off screen at eid (minutes)', 30, 0, 90),
-    athan: norm(S['dua after athan']) !== 'off', athBefore: num('athan before jamaat (minutes)', 10, 0, 60), athJu: time(S["jumu'ah athan time"], 'zuhr'), athWait: num('dua shows after athan starts (minutes)', 3, 0, 15), athSecs: num('seconds for the dua after athan', 45, 10, 300), juMins: num("phones-off screen at jumu'ah (minutes)", 30, 0, 90),
+    athan: norm(S['dua after athan']) !== 'off', athBefore: num('athan before jamaat (minutes)', 10, 0, 60), athJu: num("athan before jumu'ah (minutes)", -1, 0, 60), athWait: num('dua shows after athan starts (minutes)', 3, 0, 15), athSecs: num('seconds for the dua after athan', 45, 10, 300), juMins: num("phones-off screen at jumu'ah (minutes)", 30, 0, 90),
     addr: norm(S['masjid address in the message panel']) !== 'off', juBox: norm(S["jumu'ah box"]) !== 'off', after: norm(S['duas after jamaat']) !== 'off',
     chg: norm(S['jamaat change notice']) !== 'off', chgDays: num('jamaat change notice (days before)', 2, 0, 14), jan: norm(S['janazah notices']) !== 'off', juInfo: norm(S["jumu'ah details"]) !== 'off',
     stop: norm(S['no salah notice']) === 'on', stopRise: num('no salah: minutes after sunrise', 15, 0, 60), stopZaw: num('no salah: minutes before zuhr begins', 10, 0, 60), stopSet: num('no salah: minutes before sunset', 15, 0, 60),
@@ -337,8 +337,8 @@ function draw() {
   /* the dua after the Athan: the Athan is some minutes before the Jamaat, but at Maghrib it is given as the time begins */
   let dua = null, called = false;
   if (C.athan && !C.only) for (const p of today || []) {
-    if (p.ju && !C.athJu) continue;
-    const a = p.k === 'maghrib' ? +at(N, p.st) : p.ju ? +at(N, C.athJu) : +at(N, p.j[0]) - C.athBefore * 6e4, s = a + C.athWait * 6e4;
+    const wait = p.ju ? C.athJu : C.athBefore; if (wait < 0) continue;
+    const a = p.k === 'maghrib' ? +at(N, p.st) : +at(N, p.j[0]) - wait * 6e4, s = a + C.athWait * 6e4;
     if (N >= s && N < s + C.athSecs * 1e3) dua = p; if (p.k === 'maghrib' && N >= a && N < s) called = true; }
   if (dua) busy = undefined;
   /* in Ramadan the countdown also runs to the end of Sehri and to Iftar */
