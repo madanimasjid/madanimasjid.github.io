@@ -280,7 +280,7 @@ function juDetails(JF, C, f) {
 }
 
 if (window.PHONE) {
-  Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, pounds, eidNow, eidJ, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll});
+  Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, pounds, eidNow, eidJ, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll, colours, contrast, mix});
   return;
 }
 

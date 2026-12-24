@@ -4,11 +4,12 @@
 @font-face{font-family:AS;font-weight:800;font-display:swap;src:url(alegreya-sans-latin-800-normal.woff2)}
 @font-face{font-family:Amiri;font-weight:700;font-display:swap;src:url(amiri-arabic-700-normal.woff2)}
 @font-face{font-family:Kufi;font-weight:600;font-display:swap;src:url(reem-kufi-arabic-600-normal.woff2)}
-:root{--plum:#4d1240;--gold:#b07800;--goldink:#8a5d00;--goldlt:#f0c564;--ivory:#fffaf0;--ivory2:#f7ecd6;--rule:#b0780055}
+:root{--plum:#4d1240;--gold:#b07800;--goldink:#8a5d00;--goldlt:#f0c564;--ivory:#fffaf0;--ivory2:#f7ecd6;--rule:#b0780055;--ink:#4d1240;--onband:#fffaf0;--ongold:#4d1240}
+:root.dark{color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{font:500 1.125rem/1.4 AS,system-ui,sans-serif;color:var(--plum);background:var(--ivory);max-width:34rem;margin:auto;padding:max(.75rem,env(safe-area-inset-top)) 1rem max(1.5rem,env(safe-area-inset-bottom));font-variant-numeric:lining-nums tabular-nums}
+body{font:500 1.125rem/1.4 AS,system-ui,sans-serif;color:var(--ink);background:var(--ivory);max-width:34rem;margin:auto;padding:max(.75rem,env(safe-area-inset-top)) 1rem max(1.5rem,env(safe-area-inset-bottom));font-variant-numeric:lining-nums tabular-nums}
 button,a{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -22,7 +23,7 @@ header b{font-weight:800;font-size:1.25rem;color:var(--goldink)}
 main>section{margin-bottom:1.75rem}
 
 /* next jamaat, under the masjid's arch */
-#next{text-align:center;color:var(--ivory)}
+#next{text-align:center;color:var(--onband)}
 #next>svg{display:block;width:100%;height:5.25rem;fill:var(--plum);margin-bottom:-1px}
 #next>div{background:var(--plum);padding:0 1rem 1.25rem}
 #nLab{font-size:1.125rem}
@@ -48,21 +49,21 @@ table{width:100%;border-collapse:collapse}
 #rows tr.on{background:var(--ivory2);box-shadow:inset .3rem 0 var(--gold)}
 #fast{font-weight:700;text-align:center;padding:.6rem;background:var(--ivory2)}
 #fast:empty{display:none}
-.wide{display:block;width:100%;padding:.8rem 1rem;text-align:center;text-decoration:none;font-weight:700;font-size:1.1875rem;border:2px solid var(--plum)}
+.wide{display:block;width:100%;padding:.8rem 1rem;text-align:center;text-decoration:none;font-weight:700;font-size:1.1875rem;border:2px solid var(--ink)}
 #mBtn{margin-top:.75rem}
 #month{margin-top:.75rem}
 .pick{display:flex;margin:.25rem 0 .5rem}
-.pick button{flex:1;padding:.55rem;border:2px solid var(--plum);font-weight:700}
+.pick button{flex:1;padding:.55rem;border:2px solid var(--ink);font-weight:700}
 .pick button+button{border-left:0}
-.pick [aria-pressed=true]{background:var(--plum);color:var(--ivory)}
+.pick [aria-pressed=true]{background:var(--plum);color:var(--onband)}
 #month table th,#month table td{padding:.4rem .1rem;text-align:center;border-top:1px solid var(--rule);font-size:1.0625rem;font-weight:500}
 #month thead th{font-weight:700;border:0}
 #month thead th:first-child{text-align:left;padding-left:.4rem}
 #month tbody th{text-align:left;white-space:nowrap;padding-left:.4rem}
 #month tr.fri{background:var(--ivory2)}
-#month tr.on th,#month tr.on td{background:var(--plum);color:var(--ivory);font-weight:700}
+#month tr.on th,#month tr.on td{background:var(--plum);color:var(--onband);font-weight:700}
 
-#jum{background:var(--goldlt);padding:1rem 1.125rem;display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;align-items:center}
+#jum{background:var(--goldlt);color:var(--ongold);padding:1rem 1.125rem;display:grid;grid-template-columns:1fr auto;gap:.25rem 1rem;align-items:center}
 #jTime{font-size:2.25rem;font-weight:800;line-height:1.05;text-align:right}
 #jTime em{display:block;font-style:normal}
 #jTime small{font-size:.5em}
@@ -76,7 +77,7 @@ table{width:100%;border-collapse:collapse}
 .note img{display:block;width:100%;height:auto}
 .note img+*{margin-top:.6rem}
 #news h2{margin-bottom:.6rem}
-#gLink{background:var(--plum);color:var(--ivory)}
+#gLink{background:var(--plum);color:var(--onband)}
 #appeal:not(:empty){margin-bottom:.9rem}#appeal img{display:block;width:100%;margin:.6rem 0}#appeal p{white-space:pre-line}#appeal .wide{margin-top:.9rem}
 #appeal i{display:block;height:.8rem;background:var(--ivory2);margin-top:.4rem}
 #appeal i b{display:block;height:100%;background:var(--gold)}
@@ -92,17 +93,17 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #addBtn{margin-top:.75rem}
 @media (max-width:350px){#month table th,#month table td{font-size:.9375rem}#nTime{font-size:3.75rem}}
 #off{text-align:center;font-size:1.375rem;font-weight:700;padding:3rem 1rem}
-#flash{background:var(--goldlt);font-weight:700;text-align:center;padding:.7rem 1rem;margin-bottom:.75rem;overflow-wrap:anywhere}
-#flash p+p{border-top:1px solid #4d124040;margin-top:.5rem;padding-top:.5rem}
+#flash{background:var(--goldlt);color:var(--ongold);font-weight:700;text-align:center;padding:.7rem 1rem;margin-bottom:.75rem;overflow-wrap:anywhere}
+#flash p+p{border-top:1px solid;margin-top:.5rem;padding-top:.5rem}
 #notify{background:var(--ivory2);padding:1rem 1.125rem}
 #ntPick{margin:.75rem 0 1.25rem}
 #ntPick label{display:flex;align-items:center;gap:.75rem;min-height:3rem;font-weight:700;cursor:pointer}
 #ntPick input{width:1.5rem;height:1.5rem;accent-color:var(--plum);flex:none}
 #ntBtn{margin-top:.75rem}
 #ntBtn:disabled{opacity:.6}
-#ntDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--plum);padding:1.375rem 1.25rem}
+#ntDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--ink);padding:1.375rem 1.25rem}
 #ntDlg::backdrop{background:#2f0a28b3}
-#ntDone{background:var(--plum);color:var(--ivory)}
+#ntDone{background:var(--plum);color:var(--onband)}
 #ntStop,#ntOpen{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 #ntOpen{margin:0 auto 1rem}
 #ntMsg{margin-bottom:.9rem}
@@ -112,4 +113,7 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #coll summary span::before{content:"";display:inline-block;width:.5rem;height:.5rem;border:solid var(--gold);border-width:0 3px 3px 0;transform:rotate(-45deg);margin-right:.7rem}
 #coll details[open] summary span::before{transform:rotate(45deg) translate(-2px,-2px)}
 #coll table{width:100%;margin-bottom:.6rem;background:var(--ivory2)}#coll th,#coll td{text-align:right;padding:.4rem .75rem;font-size:1.0625rem}#coll th:first-child{text-align:left}#coll tbody th{font-weight:500}#coll td:last-child,#coll .tot th,#coll .tot td{font-weight:800}
-#coll .year{display:flex;justify-content:space-between;background:var(--plum);color:#fff;padding:.7rem .75rem;font-weight:800;font-size:1.25rem}#coll .split{text-align:right;padding:.4rem .75rem 0}
+#coll .year{display:flex;justify-content:space-between;background:var(--plum);color:var(--onband);padding:.7rem .75rem;font-weight:800;font-size:1.25rem}#coll .split{text-align:right;padding:.4rem .75rem 0}
+/* dark colours: the logo needs its light background, and the plum parts an edge */
+.dark header img{background:#fffaf0;padding:.4rem .6rem;border-radius:.6rem;height:6rem}
+.dark #ntDlg{border:2px solid var(--gold)}

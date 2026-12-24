@@ -9,11 +9,23 @@ const set = l => { const r = (P.sheet().Phone || []).find(x => norm(x.setting) =
 const here = x => on(x) && !/^(no|n|off)$/.test(norm(x['on phone']));      // the On phone column; empty means yes
 let off = 0, mOff = 0, which = 'j', seen = '';
 
+/* the Main Hall TV's colours, from the Screens and Settings tabs, unless "Same colours as the Main Hall" is Off in the Phone tab */
+function paint(D) {
+  const S = {}; for (const r of D.Settings || []) S[norm(r.setting)] = r.value;
+  const tv = (D.Screens || []).find(r => slug(r.screen) === 'main-hall') || (D.Screens || [])[0] || {}, q = new URLSearchParams(location.search).get('colours');
+  const c = P.colours(q || (ph('same colours as the main hall') ? tv.colours : '') || 'Plum and gold', S);
+  put('pal', JSON.stringify(c), () => { const R = document.documentElement, rgb = v => 'rgb(' + v.join() + ')';
+    let g = c['--gold']; while (P.contrast(g, c['--ivory']) < 5 && P.contrast(g, c['--ivory2']) < 21) { const n = P.mix(g, c.dark ? [255, 255, 255] : [0, 0, 0], .08); if (n.join() === g.join()) break; g = n; }      // gold words have to be readable
+    R.classList.toggle('dark', !!c.dark); for (const n of Object.keys(c)) if (n !== 'dark') R.style.setProperty(n, rgb(c[n]));
+    R.style.setProperty('--goldink', rgb(g)); R.style.setProperty('--rule', `rgba(${c['--gold']},.33)`); document.querySelector('meta[name=theme-color]').content = rgb(c['--plum']); });
+}
+
 function draw() {
   const N = now(), C = P.conf(), D = P.sheet(), days = [...P.TT.keys()], first = days[0], last = days[days.length - 1];
   /* "Phone page" set to Off leaves only the logo and a short line */
   const shut = !ph('phone page');
   $('off').hidden = !shut; document.querySelector('main').hidden = document.querySelector('footer').hidden = document.querySelector('header p').hidden = shut; if (shut) return;
+  paint(D);
   if (seen !== key(N)) { seen = key(N); off = 0; mOff = 0; }
   const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm', f = t => bare(t) + ap(t);
   const big = (e, t) => { e.textContent = bare(t); if (!C.h24) e.append(el('small', '', ap(t))); return e; };
