@@ -122,7 +122,9 @@ const mine = x => { const v = slug(x.screen); return !v || v === 'everywhere' ||
 /* ---------- Eid ---------- */
 /* rows of the Eid tab that have a date and a time, from some days before until an hour after the last Jamaat */
 const EIDAR = 'عيد مبارك', NTH = ['First', 'Second', 'Third'];
-const eidRows = () => (D.Eid || []).filter(x => on(x) && x.eid && date(x.date)).map(x => ({name:x.eid, k:date(x.date), t:['first', 'second', 'third'].map(n => time(x[n + ' jamaat'], 'fajr')).filter(Boolean), note:x.notes || '', days:/\d/.test(x['days before']) ? parseInt(x['days before'].replace(/\D/g, '')) : 7})).filter(x => x.t.length);
+/* Settings, "Number of Eid Jamaats": 1 unless changed, so second and third times are ignored until then */
+const eidMany = () => { const x = (D.Settings || []).find(r => norm(r.setting) === 'number of eid jamaats'), n = parseInt(x && x.value); return n > 1 ? Math.min(n, 3) : 1; };
+const eidRows = () => (D.Eid || []).filter(x => on(x) && x.eid && date(x.date)).map(x => ({name:x.eid, k:date(x.date), t:[x.jamaat || x['first jamaat'], x['second jamaat'], x['third jamaat']].slice(0, eidMany()).map(v => time(v, 'fajr')).filter(Boolean), note:x.notes || '', days:/\d/.test(x['days before']) ? parseInt(x['days before'].replace(/\D/g, '')) : 7})).filter(x => x.t.length);
 const eidJ = d => eidRows().filter(x => x.k === key(d)).reduce((l, x) => l.concat(x.t.map((t, i) => ({p:{k:'eid', en:'Eid', ar:'العيد', eid:true, j:x.t}, t, i}))), []);
 function eidNow(N, f) {
   return eidRows().filter(x => { const y = x.k.split('-').map(Number), d = new Date(y[0], y[1] - 1, y[2]); x.d = d; return N < +at(d, x.t[x.t.length - 1]) + 36e5 && key(N) >= key(plus(d, -x.days)); })
