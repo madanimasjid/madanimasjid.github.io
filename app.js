@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id), stage = $('stage');
 const Q = new URLSearchParams(location.search);
-const TT = new Map(window.TIMETABLE.map(r => [r[0], r]));
+const BASE = new Map(window.TIMETABLE.map(r => [r[0], r])), TT = new Map(BASE);      // BASE is built in; the sheet's Timetable tab goes on top
 const PR = [
   {k:'fajr',    en:'Fajr',    ar:'الفجر',  s:1, j:2},
   {k:'zuhr',    en:'Zuhr',    ar:'الظهر',  s:4, j:5},
@@ -46,13 +46,30 @@ function date(v) {                          // 25/12/2026, 25/12/26, 25 Dec 2026
 function span(a, b) { const f = date(a), t = date(b); if ((norm(a) && !f) || (norm(b) && !t)) return null; return {f, t}; }
 const within = (s, k) => s && (!s.f || s.f <= k) && (!s.t || s.t >= k);
 
+/* one row of the sheet's Timetable tab, joined with | in the order of timetable.js. An empty or unreadable time keeps the built-in one,
+   and a row whose times are out of order is left out, so a typing slip cannot put a wrong time on the screen */
+const COLS = ['', 'fajr', 'fajr', 'fajr', 'zuhr', 'zuhr', 'asr', 'asr', 'maghrib', 'maghrib', 'isha', 'isha', 'asr'];
+function ttRow(line, base) {
+  const c = String(line || '').split('|'), k = date(c[0]); if (!k) return null;
+  const b = base(k) || [], r = COLS.map((p, i) => i ? time(c[i], p) || b[i] || '' : k); if (!r[9]) r[9] = r[8]; if (!r[12]) r[12] = '';
+  for (let i = 1; i < 12; i++) if (!r[i] || (i > 1 && r[i] < r[i - 1])) return null;
+  return r;
+}
+let ttWas = '';
+function setTT(rows) {
+  const v = JSON.stringify(rows || []); if (v === ttWas) return; ttWas = v;
+  const all = new Map(BASE); for (const x of rows || []) { const r = ttRow(x.all, k => all.get(k)); if (r) all.set(r[0], r); }
+  TT.clear(); [...all.keys()].sort().forEach(k => TT.set(k, all.get(k)));
+}
+
 /* ---------- Google Sheet ---------- */
-const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date'};
+const TABS = {Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Timetable:'all'};
 if (window.PHONE) TABS.Phone = 'setting';       // only the phone page reads the Phone tab
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
 let D = {}; try { D = sheet && JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) {}
 if (window.TEST_DATA) D = window.TEST_DATA;
+setTT(D.Timetable);
 
 const cell = c => { if (!c || c.v == null) return '';
   const v = c.v; let m;
@@ -71,11 +88,12 @@ function pull(tab) {
     const h = r.table.cols.map(c => norm(c.label));
     if (h[0] !== TABS[tab]) return;           // tab renamed or missing: keep what we had
     D[tab] = r.table.rows.map(x => Object.fromEntries(h.map((l, i) => [l, cell(x.c[i])])));
+    if (tab === 'Timetable') setTT(D[tab]);
     try { localStorage.setItem(SK, JSON.stringify(D)); } catch (e) {}
     draw();
   };
   s.onerror = done;
-  s.src = `https://docs.google.com/spreadsheets/d/${sheet}/gviz/tq?sheet=${encodeURIComponent(tab)}&headers=1&tqx=responseHandler:${cb}&_=${Date.now()}`;
+  s.src = `https://docs.google.com/spreadsheets/d/${sheet}/gviz/tq?sheet=${encodeURIComponent(tab)}&headers=1${tab === 'Timetable' ? '&tq=' + encodeURIComponent('select O') : ''}&tqx=responseHandler:${cb}&_=${Date.now()}`;
   document.head.appendChild(s);
 }
 const pullAll = () => sheet && Object.keys(TABS).forEach(pull);

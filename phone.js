@@ -4,14 +4,13 @@
 const P = window.PHONE, $ = id => document.getElementById(id), {now, key, plus, at, norm, slug, on, within, span} = P;
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const memo = {}, put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f() : $(id).textContent = v; } };
-const days = Object.keys(Object.fromEntries(P.TT)), first = days[0], last = days[days.length - 1];
 /* the Phone tab: everything is on unless it says Off */
 const set = l => { const r = (P.sheet().Phone || []).find(x => norm(x.setting) === l); return r ? norm(r.value) : ''; }, ph = l => set(l) !== 'off';
 const here = x => on(x) && !/^(no|n|off)$/.test(norm(x['on phone']));      // the On phone column; empty means yes
 let off = 0, mOff = 0, which = 'j', seen = '';
 
 function draw() {
-  const N = now(), C = P.conf(), D = P.sheet();
+  const N = now(), C = P.conf(), D = P.sheet(), days = [...P.TT.keys()], first = days[0], last = days[days.length - 1];
   /* "Phone page" set to Off leaves only the logo and a short line */
   const shut = !ph('phone page');
   $('off').hidden = !shut; document.querySelector('main').hidden = document.querySelector('footer').hidden = document.querySelector('header p').hidden = shut; if (shut) return;
