@@ -16,6 +16,7 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 #clock{grid-area:clock;font-weight:800;font-size:210px;line-height:.8;letter-spacing:-.02em;text-align:center;align-self:center;white-space:nowrap}
 #clock small{font-size:.36em;font-weight:700;color:var(--gold);letter-spacing:0;margin-left:.12em}
 #dates{grid-area:dates;text-align:right;align-self:center;font-size:42px;line-height:1.22}
+#dates small{display:block;white-space:nowrap;font-size:26px;line-height:1.3;font-weight:500}#gChar{font-size:28px;font-weight:500;line-height:1.1;margin-top:-6px;white-space:nowrap}#sChar{font-size:32px;font-weight:500}.apQr small{display:none;font-size:27px;font-weight:500;line-height:1.2;margin-top:12px;white-space:nowrap}.only .apQr small{display:block}
 #dates b,#dates span{display:block;white-space:nowrap}#dates b{font-weight:800;font-size:52px;color:var(--gold)}
 #times{grid-area:times;container-type:size}
 #panel{grid-area:panel;display:flex;flex-direction:column;justify-content:center;gap:30px;background:var(--ivory2);border-top:8px solid var(--gold);padding:32px 36px;text-align:center;overflow:hidden}
@@ -457,3 +458,4 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .colBox th,.colBox td{text-align:right;font-weight:700;padding:.06em .35em}.colBox th{font-size:.72em;color:var(--gold)}.colBox td{border-top:2px solid var(--rule)}
 .colBox th:first-child,.colBox td:first-child{text-align:left}.colBox td:last-child{font-weight:800}
 .colBox .tot td{background:var(--plum);color:var(--onband);font-weight:800;border-top:0;font-size:1.12em;padding:.08em .31em}.colBox .tot td:last-child{color:var(--goldlt)}
+.next.both #dates{font-size:37px}.next.both #dates b{font-size:46px}.sunpath.both #dates{font-size:38px}.sunpath.both #dates b{font-size:46px}

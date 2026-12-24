@@ -176,6 +176,7 @@ function conf() {
     names: norm(S['99 names of allah'] == null ? 'message panel' : S['99 names of allah']), rem: norm(S['hadith, duas and reminders'] == null ? 'full-screen slide' : S['hadith, duas and reminders']), remSecs: num('seconds for each hadith, dua or name slide', 20, 5, 300),
     ram: date(S['ramadan first day']) && date(S['ramadan last day']) ? {f:date(S['ramadan first day']), t:date(S['ramadan last day'])} : null,
     sehri: num('sehri ends (minutes before fajr begins)', 10, 0, 60), tarMins: num('phones-off screen at isha in ramadan (minutes)', 60, 0, 180),
+    iftarGap: num('maghrib jamaat in ramadan (minutes after iftar)', 10, 0, 60), charity: (S['charity number'] == null ? '1120516' : S['charity number']).trim(),
     hijri: num('hijri date adjustment (days)', 0, -3, 3),
     giveText: S['donation text'] || 'Scan to donate', giveUrl: /^https:\/\/\S+$/.test(S['donation link'] || '') ? S['donation link'] : ''
   };
@@ -230,7 +231,10 @@ function day(d, C) {
   const k = key(d), r = TT.get(k); if (!r) return null;
   const ch = (D['Jamaat changes'] || []).filter(x => (norm(x.from) || norm(x.until)) && within(span(x.from, x.until || x.from), k));
   return PR.map(p => {
-    let j = r[p.j]; for (const x of ch) j = time(x[p.k], p.k) || j;
+    let j = r[p.j];
+    /* in Ramadan the Maghrib Jamaat is some minutes after Iftar, unless the timetable or a Jamaat change already gives its own time */
+    if (p.k === 'maghrib' && C.ram && within(C.ram, k) && j === r[p.s]) j = hm(+at(d, j) + C.iftarGap * 6e4);
+    for (const x of ch) j = time(x[p.k], p.k) || j;
     const o = {k:p.k, en:p.en, ar:p.ar, st:r[p.s], j:[j]};
     if (C.ram && within(C.ram, k)) { o.ram = true; if (p.k === 'fajr') o.sehri = hm(at(d, r[p.s]) - C.sehri * 6e4); if (p.k === 'maghrib') o.iftar = r[p.s]; }
     if (p.k === 'zuhr' && d.getDay() === 5) {
@@ -292,7 +296,7 @@ function drawAppeal(box, pic, money) {
   const m = el('div', 'apText'); m.append(el('h2', '', A.name || 'Appeal')); if (A.text) m.append(el('p', '', A.text));
   if (A.goal) { const p = el('p', 'sum'); p.append(el('b', '', money(A.got)), el('span', '', 'raised of ' + money(A.goal))); m.append(p); } box.append(m);
   if (pic.u) { const i = el('img', 'apPic'); i.referrerPolicy = 'no-referrer'; i.src = pic.u; box.append(i); }
-  if (A.url) { const q = qrcode(0, 'M'), c = el('div', 'apQr'), g = el('div'); q.addData(A.url); q.make(); g.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); c.append(g, el('p', '', A.qr)); box.append(c); }
+  if (A.url) { const q = qrcode(0, 'M'), c = el('div', 'apQr'), g = el('div'); q.addData(A.url); q.make(); g.innerHTML = q.createSvgTag({cellSize:4, margin:0, scalable:true}); c.append(g, el('p', '', A.qr), el('small', '', $('sChar').textContent)); box.append(c); }
   let z = 120; do { m.style.fontSize = z + 'px'; z -= 4; } while (z > 30 && (m.scrollHeight > m.clientHeight || m.scrollWidth > m.clientWidth));
 }
 
@@ -345,7 +349,8 @@ function draw() {
   /* in Ramadan the countdown also runs to the end of Sehri and to Iftar */
   const fast = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of day(d, C) || []) { if (p.sehri) fast.push({n:'Sehri ends', t:p.sehri, o, at:at(d, p.sehri)}); if (p.iftar) fast.push({n:'Iftar', t:p.iftar, o, at:at(d, p.iftar)}); } }
   const meal = fast.find(e => e.at > N), tgt = meal && next && meal.at <= next.at ? meal : null;
-  const soon = !C.only && !dua && !busy && next && C.soon && next.at - N <= C.soon * 6e4 && !(tgt && tgt.n === 'Sehri ends') ? next : null;
+  const iftar = !!tgt && tgt.n !== 'Sehri ends', soonAt = iftar ? tgt : next;
+  const soon = !C.only && !dua && !busy && next && C.soon && soonAt.at - N <= C.soon * 6e4 && !(tgt && !iftar) ? {...next, at:soonAt.at} : null;
   const isha = ev.filter(e => !e.o && !e.p.eid).pop();
   const tom = isha && N >= isha.end && day(plus(N, 1), C), list = tom || today;
 
@@ -370,6 +375,7 @@ function draw() {
     const one = t => gapTxt === ', ' || roll ? t : t + '\n\u00a0', turns = [sun.join(gapTxt)];
     if (rl) turns.push(meals.join(roll ? '\n' : gapTxt)); if (tom) turns.push(one("Tomorrow's times")); if (!box && ju) turns.push(one(ju));
     extra = turns[Math.floor(N / 1e4) % turns.length]; }
+  const char = C.charity ? 'Registered charity ' + C.charity : ''; for (const i of ['char', 'sChar', 'gChar']) put(i, char);
   put('extra', extra); $('extra').classList.toggle('fast', !bar && /Sehri|Tomorrow/.test(extra));
   put('ram', bar ? (rl ? meals : sun).join('      ') : ''); $('ram').classList.toggle('off', !bar || !(rl || sun.length));
 
