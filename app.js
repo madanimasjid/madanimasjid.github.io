@@ -63,7 +63,7 @@ function setTT(rows) {
 }
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Appeal:'setting', Collections:'friday', Eid:'eid', Timetable:'all'};
+const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Appeal:'setting', Collections:'friday', Eid:'eid', Timetable:'all', 'Logo and backgrounds':'background'};
 if (window.PHONE) TABS.Phone = 'setting';       // only the phone page reads the Phone tab
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
@@ -161,7 +161,9 @@ function conf() {
   return {
     col, only, onlyClock: norm(S['clock on announcement screens']) !== 'off',
     design: only ? 'arches' : (Object.entries({board:'board', next:'next', rolling:'rolling', mihrab:'mihrab', sun:'sunpath', round:'dial', day:'daynight'}).find(([k]) => des.startsWith(k)) || [, 'arches'])[1],
+    turn: ((t) => /left/.test(t) ? -1 : /right/.test(t) ? 1 : 0)(norm(Q.get('turn') || scr['turn the picture'])),
     mode: show.startsWith('message') ? 'message' : show.includes('message') ? 'both' : 'times',
+    bg: Q.get('bg') || scr.background || looks()['tv background'], bgHow: looks()['how strong'],
     msg: scr.message || '', pal: colours(Q.get('colours') || scr.colours, S), each: num('seconds for each message', 10, 5, 120), slide: num('seconds for each slide', 10, 3, 300), gap: num('prayer times between slides (seconds)', 60, 10, 3600),
     h24: norm(Q.get('clock') || S['clock style']).startsWith('24'),
     ju1: time(S["jumu'ah first jamaat"], 'zuhr'), ju2: time(S["jumu'ah second jamaat"], 'zuhr'),
@@ -279,8 +281,62 @@ function juDetails(JF, C, f) {
   return out;
 }
 
+const sg = b => `<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`, ray = (n, a0, a1, r0, r1, cy = 50) => Array.from({length:n}, (_, i) => { const t = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return `M${(50 + c * r0).toFixed(1)} ${(cy + s * r0).toFixed(1)}L${(50 + c * r1).toFixed(1)} ${(cy + s * r1).toFixed(1)}`; }).join('');
+const SKY = {
+  fajr: sg(`<path class="f" d="M30 70a20 20 0 0 1 40 0z"/><path d="M8 70h84M24 84h52${ray(5, 200, 340, 30, 40, 70)}"/>`),
+  zuhr: sg(`<circle class="f" cx="50" cy="50" r="20"/><path d="${ray(9, 0, 360, 31, 44)}"/>`),
+  asr: sg(`<circle class="f" cx="50" cy="42" r="18"/><path d="M8 84h84${ray(7, 180, 360, 27, 38, 42)}"/>`),
+  maghrib: sg(`<path class="f" d="M26 62a24 24 0 0 1 48 0z"/><path d="M8 62h84M22 75h56M36 88h28"/>`),
+  isha: sg(`<path class="f" d="M58 14a37 37 0 1 0 28 54a31 31 0 0 1-28-54z"/><path class="f" d="M77 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>`)};
+
+/* the round clock, with a mark at the next Jamaat */
+const DIAL = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle class="rim" r="96"/><circle class="face" r="89"/>${Array.from({length:60}, (_, i) => `<path class="${i % 5 ? 'tk' : 'tk h'}" d="M0 -${i % 5 ? 82 : 78}V-86" transform="rotate(${i * 6})"/>`).join('')}${Array.from({length:12}, (_, i) => { const t = (i + 1) * Math.PI / 6; return `<text x="${(Math.sin(t) * 64).toFixed(1)}" y="${(-Math.cos(t) * 64 + 7.400).toFixed(1)}">${i + 1}</text>`; }).join('')}<path id="hNext" class="nx" d="M0 -88L-5.500 -98H5.500Z"/><path id="hH" class="hd1" d="M0 12V-36"/><path id="hM" class="hd2" d="M0 14V-54"/><path id="hS" class="hd3" d="M0 20V-74"/><circle class="pin" r="4.500"/></svg>`;
+function hands(N, next) { const s = N.getSeconds(), m = N.getMinutes() + s / 60, h = N.getHours() % 12 + m / 60; for (const [i, d] of [['hS', s * 6], ['hM', m * 6], ['hH', h * 30]]) $(i).setAttribute('transform', `rotate(${d})`);
+    $('hNext').style.display = next ? '' : 'none'; if (next) { const t = new Date(next.at); $('hNext').setAttribute('transform', `rotate(${(t.getHours() % 12) * 30 + t.getMinutes() / 2})`); } }
+
+/* ---------- Logo and backgrounds ---------- */
+/* the "Logo and backgrounds" tab: his own pictures on the left (Background, Picture link, Show), the choices on the right (Switch, Value) */
+const looks = () => { const o = {}; for (const r of D['Logo and backgrounds'] || []) if (r.switch) o[norm(r.switch)] = r.value; return o; };
+const ownPics = () => (D['Logo and backgrounds'] || []).filter(r => on(r) && r.background && picUrl(r['picture link'])).map(r => ({name:r.background.trim(), u:picUrl(r['picture link'])}));
+const logoUrl = () => picUrl(looks()['logo picture link']);
+/* built-in textures, drawn in the screen's own colours. c is the colour, a how strong */
+const TEX = (() => {
+  const tile = (w, h, b) => (c, a) => { let g = ''; for (const x of [-w, 0, w]) for (const y of [-h, 0, h]) g += `<g transform="translate(${x} ${y})">${b}</g>`; return {w, h, b:`<g fill="none" stroke="${c}" stroke-opacity="${a}" stroke-width="1.6" stroke-linejoin="round">${g}</g>`}; };
+  const star = (R, x) => { let d = ''; for (let i = 0; i < 16; i++) { const r = i % 2 ? R * .76537 : R, t = i * Math.PI / 8; d += (i ? 'L' : 'M') + (x + r * Math.cos(t)).toFixed(2) + ' ' + (x + r * Math.sin(t)).toFixed(2); } return d + 'Z'; };
+  const grain = (w, h, f, m) => (c, a) => { const k = c.match(/\d+/g).map(v => (v / 255).toFixed(3)); return {w, h, b:`<filter id="n" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${f(`0 0 0 0 ${k[0]} 0 0 0 0 ${k[1]} 0 0 0 0 ${k[2]}`, a)}</filter><rect width="${w}" height="${h}" filter="url(#n)"/>`}; };
+  const turb = (type, f, o, seed, r) => `<feTurbulence type="${type}" baseFrequency="${f}" numOctaves="${o}" seed="${seed}" stitchTiles="stitch"${r ? ` result="${r}"` : ''}/>`;
+  const dome = (x, w, y) => `M${x - w} 1080V${y}C${x - w * 1.12} ${y - w * .75} ${x - w * .3} ${y - w * 1.1} ${x} ${y - w * 1.75}C${x + w * .3} ${y - w * 1.1} ${x + w * 1.12} ${y - w * .75} ${x + w} ${y}V1080Z`, tower = (x, w, y) => `M${x - w} 1080V${y}H${x - w * 1.6}V${y - w}H${x - w}V${y - w * 6}C${x - w} ${y - w * 7.4} ${x - w * .2} ${y - w * 7.8} ${x} ${y - w * 9.5}C${x + w * .2} ${y - w * 7.8} ${x + w} ${y - w * 7.4} ${x + w} ${y - w * 6}V${y - w}H${x + w * 1.6}V${y}H${x + w}V1080Z`;
+  return {
+    'star and cross': tile(120, 120, `<path d="${star(60, 60)}"/><path d="${star(38, 60)}"/>`),
+    'lattice': tile(96, 96, '<path d="M28.100 0H67.900L96 28.100V67.900L67.900 96H28.100L0 67.900V28.100Z"/><path d="M28.100 0L48 19.900L67.900 0M96 28.100L76.100 48L96 67.900M67.900 96L48 76.100L28.100 96M0 67.900L19.900 48L0 28.100"/><circle cx="48" cy="48" r="13"/>'),
+    'six-point stars': tile(100, 173.2, '<path d="M0 43.300H100M0 129.900H100M-25 0L75 173.200M75 0L25 86.600L-25 173.200M75 0L125 86.600M25 86.600"/>'),
+    'little arches': tile(110, 132, '<path d="M0 66C0 33 44 28 55 0C66 28 110 33 110 66M-55 132C-55 99 -11 94 0 66C11 94 55 99 55 132C55 99 99 94 110 66"/><path d="M14 66C16 44 45 40 55 20C65 40 94 44 96 66M-41 132C-39 110 -10 106 0 86C10 106 39 110 41 132M69 132C71 110 100 106 110 86" stroke-opacity=".5"/>'),
+    'linen': grain(300, 300, (k, a) => turb('fractalNoise', '.9 .012', 2, 3, 'v') + turb('fractalNoise', '.012 .9', 2, 8, 'h') + `<feComposite in="v" in2="h" operator="arithmetic" k2=".5" k3=".5"/><feColorMatrix values="${k} ${2.8 * a} 0 0 0 ${-1.17 * a}"/>`),
+    'paper': grain(500, 500, (k, a) => turb('fractalNoise', '.22', 4, 4) + `<feColorMatrix values="${k} ${2 * a} 0 0 0 ${-.8 * a}"/>`),
+    'marble': grain(960, 960, (k, a) => turb('turbulence', '.0042 .0073', 5, 11) + `<feColorMatrix values="${k} ${-7 * a} 0 0 0 ${1.35 * a}"/>`),
+    'masjid skyline': (c, a) => ({w:1920, h:1080, full:1, b:`<g fill="${c}" fill-opacity="${a * .5}"><path d="${dome(300, 120, 860)}"/><path d="${dome(1620, 120, 860)}"/><path d="${tower(90, 22, 800)}"/><path d="${tower(1830, 22, 800)}"/></g><g fill="${c}" fill-opacity="${a * .75}"><path d="M430 1080V880H1490V1080Z"/><path d="${dome(960, 250, 880)}"/><path d="${dome(600, 95, 880)}"/><path d="${dome(1320, 95, 880)}"/><path d="${tower(460, 26, 700)}"/><path d="${tower(1460, 26, 700)}"/></g>`})};
+})();
+const texture = (n, c, a) => { const t = TEX[n](c, a); return {css:`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${t.w}" height="${t.h}" viewBox="0 0 ${t.w} ${t.h}"${t.full ? ' preserveAspectRatio="xMidYMax slice"' : ''}>${t.b}</svg>`)}")`, w:t.w, h:t.h, full:t.full}; };
+/* what a screen or phone is asked to show: nothing, a texture, one of his pictures, a picture's own link, or a new picture each day */
+function findBg(v, N) {
+  const n = norm(v), P = ownPics(); if (!n || /^(plain|none|off)$/.test(n)) return null; if (TEX[n]) return {tex:n};
+  if (/each day|every day|daily/.test(n)) return P.length ? P[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % P.length] : null;
+  const p = P.find(x => norm(x.name) === n); return p || (picUrl(v) ? {u:picUrl(v)} : null);
+}
+/* puts it on the page. Behind a picture goes a veil of the background colour, and the gold is made deeper where it needs it, so the words stay easy to read */
+function backdrop(b, c, strong, size) {
+  const R = document.documentElement, s = norm(strong), lv = s.startsWith('faint') ? 0 : s.startsWith('strong') ? 2 : 1, set = (k, v) => R.style.setProperty(k, v), rgba = (x, a) => `rgba(${x},${a})`;
+  const u = b && b.u, show = !!b && (!u || !!loaded(u)), dark = !!c.dark; R.classList.toggle('bg', show); if (!show) return [c['--gold'], c['--ivory']];
+  let gold = c['--gold'], base = c['--ivory'];
+  if (u) { const v = [.88, .77, .68][lv], end = dark ? [255, 255, 255] : [0, 0, 0]; base = mix(end, c['--ivory'], v + (dark ? .06 : 0));
+    set('--bgi', `linear-gradient(${rgba(c['--ivory'], v)},${rgba(c['--ivory'], v)}),url("${u}")`); set('--bgs', 'auto,cover'); set('--bgp', 'center');
+    for (let i = 0; i < 12 && contrast(gold, base) < 3; i++) gold = mix(gold, dark ? [255, 255, 255] : [0, 0, 0], .1); }
+  else { const t = texture(b.tex, `rgb(${c['--gold']})`, (dark ? [.16, .28, .45] : [.18, .32, .52])[lv]); set('--bgi', t.css); set('--bgs', t.full ? size < 1 ? '190% auto' : 'cover' : `${t.w * size}px ${t.h * size}px`); set('--bgp', t.full ? 'center bottom' : 'center top'); }
+  set('--gold', `rgb(${gold})`); set('--ivory2', rgba(c['--ivory2'], u ? .8 : .86)); return [gold, u ? base : mix(base, c['--gold'], .12)];
+}
+
 if (window.PHONE) {
-  Object.assign(window.PHONE, {mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, pounds, eidNow, eidJ, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll, colours, contrast, mix});
+  Object.assign(window.PHONE, {SKY, DIAL, hands, TEX, texture, looks, ownPics, logoUrl, findBg, backdrop, picUrl, loaded, THEMES, DARK, mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, pounds, eidNow, eidJ, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll, colours, contrast, mix});
   return;
 }
 
@@ -414,6 +470,8 @@ function draw() {
   notes.unshift(...(stop ? ['No salah now, until ' + stop] : []), ...jz.map(x => ['Janazah: ' + x.name, x.when, x.place].filter(Boolean).join(', ')), ...chg.map(c => `${c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time'} from ${c.when}: ${c.list.map(x => x.en + ' ' + x.now).join(', ')}`));
   if (!C.bar) notes.length = 0;
   put('pal', JSON.stringify(C.pal), () => { document.documentElement.classList.toggle('dark', !!C.pal.dark); for (const [n, c] of Object.entries(C.pal)) if (n !== 'dark') document.documentElement.style.setProperty(n, `rgb(${c})`); document.documentElement.style.setProperty('--rule', `rgba(${C.pal['--gold']},.33)`); });
+  const bgd = findBg(C.bg, N); put('bg', JSON.stringify([bgd, C.pal, C.bgHow, !!(bgd && bgd.u && loaded(bgd.u))]), () => { for (const n of ['--gold', '--ivory2']) document.documentElement.style.setProperty(n, `rgb(${C.pal[n]})`); backdrop(bgd, C.pal, C.bgHow, 1.5); });
+  const lg = logoUrl(); put('logo', lg && loaded(lg) ? lg : 'logo.png', v => { for (const i of ['logo', 'mLogo']) { $(i).referrerPolicy = 'no-referrer'; $(i).src = v; } });
   /* slides take turns with the prayer times, but never in the 5 minutes before a jamaat */
   const janSlide = x => ({u:'', h:'Janazah', a:INNA, t:[x.name, x.when, x.place, x.note].filter(Boolean).join('\n'), ref:'', s:Math.max(15, C.slide), tm:true});
   const own0 = slides(key(N), C), own = own0.slice(), lib = [...(C.rem.includes('slide') ? recs.map(x => ({u:'', ...x, s:C.remSecs, ref:x.s, tm:C.remTimes})) : [])];
@@ -455,7 +513,8 @@ function draw() {
   if (box && mode !== 'both' && bar && !rl) put('extra', ju);
   if (dua) { const own = (D.Reminders || []).find(x => on(x) && /a(d|t)han/i.test(x.type || '') && (x.arabic || x.english)) || {type:'Dua after Athan', arabic:'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلاَةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ', english:'O Allah, Lord of this perfect call and of the prayer about to begin, grant Muhammad the place of nearness and honour, and raise him to the praised station You promised him.', reference:'Sahih al-Bukhari 614'};
     pic = {u:'', h:own.type, a:own.arabic, t:own.english || '', ref:own.reference || '', s:C.athSecs}; }
-  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : '', asleep ? 'asleep' : '', C.only ? 'only' : ''].join(' '), v => stage.className = v);
+  if (turn !== C.turn) { turn = C.turn; fit(); }
+  put('cls', ['ready', C.design, mode, busy ? C.blank ? 'blank' : 'inprayer' : '', soon ? 'soon' : '', pic ? 'sliding' : '', notes.length ? 'noted' : '', box && jd && mode === 'both' ? 'jbox' : '', asleep ? 'asleep' : '', C.only ? 'only' : '', port ? 'port' : ''].join(' '), v => stage.className = v);
   $('panel').classList.toggle('off', mode === 'times');
 
   if (!list) {
@@ -541,30 +600,29 @@ function draw() {
 }
 
 /* ---------- Drawings for the newer designs ---------- */
-const sg = b => `<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`, ray = (n, a0, a1, r0, r1, cy = 50) => Array.from({length:n}, (_, i) => { const t = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return `M${(50 + c * r0).toFixed(1)} ${(cy + s * r0).toFixed(1)}L${(50 + c * r1).toFixed(1)} ${(cy + s * r1).toFixed(1)}`; }).join('');
-const SKY = {
-  fajr: sg(`<path class="f" d="M30 70a20 20 0 0 1 40 0z"/><path d="M8 70h84M24 84h52${ray(5, 200, 340, 30, 40, 70)}"/>`),
-  zuhr: sg(`<circle class="f" cx="50" cy="50" r="20"/><path d="${ray(9, 0, 360, 31, 44)}"/>`),
-  asr: sg(`<circle class="f" cx="50" cy="42" r="18"/><path d="M8 84h84${ray(7, 180, 360, 27, 38, 42)}"/>`),
-  maghrib: sg(`<path class="f" d="M26 62a24 24 0 0 1 48 0z"/><path d="M8 62h84M22 75h56M36 88h28"/>`),
-  isha: sg(`<path class="f" d="M58 14a37 37 0 1 0 28 54a31 31 0 0 1-28-54z"/><path class="f" d="M77 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>`)};
 /* height of the sun along the day: 0 is the horizon, 1 the top. x runs 0 to 100, with the prayers at 10, 30, 50, 70 and 90 */
 const sky = x => Math.cos((x - 34) / (x < 34 ? 14 : 36) * Math.PI / 2), skyY = x => 43 - 35 * (x < 6 ? -1 : sky(x));
 function art(C, N, next) {
   put('art', C.design, () => { const A = $('art'); A.innerHTML = '';
     if (C.design === 'mihrab') A.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M0 100V36C0 18 14 15 30 9C42 5 48 3 50 0C52 3 58 5 70 9C86 15 100 18 100 36V100Z"/><path class="i" d="M4 100V37.500C4 20.500 17 18 32 12C42 8 48 6 50 3.500C52 6 58 8 68 12C83 18 96 20.500 96 37.500V100"/></svg>';
-    if (C.design === 'dial') A.innerHTML = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><circle class="rim" r="96"/><circle class="face" r="89"/>${Array.from({length:60}, (_, i) => `<path class="${i % 5 ? 'tk' : 'tk h'}" d="M0 -${i % 5 ? 82 : 78}V-86" transform="rotate(${i * 6})"/>`).join('')}${Array.from({length:12}, (_, i) => { const t = (i + 1) * Math.PI / 6; return `<text x="${(Math.sin(t) * 64).toFixed(1)}" y="${(-Math.cos(t) * 64 + 7.400).toFixed(1)}">${i + 1}</text>`; }).join('')}<path id="hNext" class="nx" d="M0 -88L-5.500 -98H5.500Z"/><path id="hH" class="hd1" d="M0 12V-36"/><path id="hM" class="hd2" d="M0 14V-54"/><path id="hS" class="hd3" d="M0 20V-74"/><circle class="pin" r="4.500"/></svg>`;
+    if (C.design === 'dial') A.innerHTML = DIAL;
     if (C.design === 'sunpath') { const P = (a, b) => { let d = ''; for (let x = a; x <= b + .01; x += .5) d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + skyY(x).toFixed(2); return d; };
       A.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="day" d="${P(20, 70)}Z"/><path class="ln" d="${P(6, 100)}M0 78H6"/><path class="hz" d="M0 43H100"/></svg>` + [10, 30, 50, 70, 90].map(x => `<i class="dot" style="left:${x}%;top:${skyY(x)}%"></i>`).join('') + `<i id="orb"><span class="s">${SKY.zuhr}</span><span class="m">${SKY.isha}</span></i>`; } });
-  if (C.design === 'dial') { const s = N.getSeconds(), m = N.getMinutes() + s / 60, h = N.getHours() % 12 + m / 60; for (const [i, d] of [['hS', s * 6], ['hM', m * 6], ['hH', h * 30]]) $(i).setAttribute('transform', `rotate(${d})`);
-    $('hNext').style.display = next ? '' : 'none'; if (next) { const t = new Date(next.at); $('hNext').setAttribute('transform', `rotate(${(t.getHours() % 12) * 30 + t.getMinutes() / 2})`); } }
+  if (C.design === 'dial') hands(N, next);
   if (C.design === 'sunpath') { const r = TT.get(key(N)); $('orb').classList.toggle('off', !r); if (r) { const v = t => +at(N, t), k = [[+new Date(N.getFullYear(), N.getMonth(), N.getDate()), 0], [v(r[1]), 10], [v(r[3]), 20], [v(r[4]), 30], [v(r[6]), 50], [v(r[8]), 70], [v(r[10]), 90], [+new Date(N.getFullYear(), N.getMonth(), N.getDate() + 1), 100]];
     let x = 0; for (let i = 1; i < k.length; i++) if (N >= k[i - 1][0]) x = k[i - 1][1] + (k[i][1] - k[i - 1][1]) * Math.min(1, (N - k[i - 1][0]) / Math.max(1, k[i][0] - k[i - 1][0]));
     x = Math.min(97, Math.max(3, x)); $('orb').style.left = x + '%'; $('orb').style.top = skyY(x) + '%'; $('orb').className = x > 20 && x < 70 ? '' : 'night'; } }
 }
 
 /* ---------- Run ---------- */
-function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `scale(${s}) translate(-50%,-50%)`; }
+/* A tall screen gets the portrait layouts. A TV hung on its side, whose own picture still thinks it is wide, is turned here: Screens tab, "Turn the picture" */
+let turn = 0, port = false;
+function fit() {
+  const t = turn, tall = t ? innerWidth > innerHeight : innerHeight > innerWidth, w = t ? innerHeight : innerWidth, h = t ? innerWidth : innerHeight;
+  port = tall; stage.classList.toggle('port', port);
+  stage.style.transform = `scale(${Math.min(w / (port ? 1080 : 1920), h / (port ? 1920 : 1080))}) rotate(${t * 90}deg) translate(-50%,-50%)`;
+  if (memo.shape !== port + '|' + t) { const first = memo.shape == null; memo.shape = port + '|' + t; if (!first) for (const k of ['times', 'pic', 'msg', 'ticker', 'cls']) delete memo[k]; }      // sizes have to be worked out again
+}
 addEventListener('resize', fit); addEventListener('hashchange', () => location.reload());
 fit(); draw(); (function beat() { setTimeout(() => { try { draw(); } catch (e) { console.error(e); } beat(); }, 1010 - Date.now() % 1000); })();
 pullAll(); setInterval(pullAll, 60000);

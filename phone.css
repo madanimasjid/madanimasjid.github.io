@@ -16,7 +16,7 @@ button{cursor:pointer;background:none;border:0}
 h2{font-size:1.375rem;font-weight:800;line-height:1.2}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
-header img{height:5.5rem;width:auto}
+header img{height:5.5rem;width:auto;max-width:45%;object-fit:contain;object-position:left center}
 header p{text-align:right}
 header b,header span{display:block}
 header b{font-weight:800;font-size:1.25rem;color:var(--goldink)}
@@ -25,7 +25,7 @@ main>section{margin-bottom:1.75rem}
 /* next jamaat, under the masjid's arch */
 #next{text-align:center;color:var(--onband)}
 #next>svg{display:block;width:100%;height:5.25rem;fill:var(--plum);margin-bottom:-1px}
-#next>div{background:var(--plum);padding:0 1rem 1.25rem}
+#nBox{background:var(--plum);padding:0 1rem 1.25rem}
 #nLab{font-size:1.125rem}
 #nAr{display:block;font:600 2.25rem/1.5 Kufi;color:var(--goldlt)}
 #nAr svg{height:2.1rem;width:auto;margin:.5rem 0 .25rem;vertical-align:middle}
@@ -101,11 +101,11 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #ntPick input{width:1.5rem;height:1.5rem;accent-color:var(--plum);flex:none}
 #ntBtn{margin-top:.75rem}
 #ntBtn:disabled{opacity:.6}
-#ntDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--ink);padding:1.375rem 1.25rem}
-#ntDlg::backdrop{background:#2f0a28b3}
+#ntDlg,#qDlg,#lkDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--ink);padding:1.375rem 1.25rem}
+#ntDlg::backdrop,#qDlg::backdrop,#lkDlg::backdrop{background:#2f0a28b3}
 #ntDone{background:var(--plum);color:var(--onband)}
-#ntStop,#ntOpen{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
-#ntOpen{margin:0 auto 1rem}
+#ntStop,#ntOpen,#lkOpen,#lkReset{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+#ntOpen,#lkOpen{margin:0 auto 1rem}
 #ntMsg{margin-bottom:.9rem}
 
 #coll summary{display:flex;align-items:center;justify-content:space-between;padding:.7rem .75rem;border-top:1px solid var(--rule,#e4d3a8);cursor:pointer;font-weight:700;list-style:none}
@@ -116,5 +116,52 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #coll .year{display:flex;justify-content:space-between;background:var(--plum);color:var(--onband);padding:.7rem .75rem;font-weight:800;font-size:1.25rem}#coll .split{text-align:right;padding:.4rem .75rem 0}
 /* dark colours: the logo needs its light background, and the plum parts an edge */
 .dark header img{background:#fffaf0;padding:.4rem .6rem;border-radius:.6rem;height:6rem}
-.dark #ntDlg{border:2px solid var(--gold)}
+.dark #ntDlg,.dark #qDlg,.dark #lkDlg{border:2px solid var(--gold)}
 #gChar{text-align:center;font-size:1rem;margin-top:.5rem}
+#qBtn{margin-bottom:1.75rem}
+#qDlg{text-align:center}#qDial{display:block;width:min(17rem,72vw,44vh);margin:.75rem auto}
+#qDial circle{fill:var(--ivory2);stroke:var(--gold);stroke-width:2}#qDial .tick{stroke:var(--ink);stroke-width:1.2;opacity:.55}#qDial text{fill:var(--ink);font:800 17px "Alegreya Sans",sans-serif;text-anchor:middle}#qDial .north{fill:var(--goldink)}
+#qDial .line{stroke:var(--gold);stroke-width:4;stroke-linecap:round}#qDial .kaaba path{fill:#1c1418;stroke:var(--gold);stroke-width:1.2}#qDial .kaaba .band{fill:var(--gold);stroke:none}#qTop{fill:var(--ink)}
+#qDlg.ok circle{fill:var(--goldlt)}#qDlg.ok .tick{stroke:var(--ongold)}#qDlg.ok #qDial text{fill:var(--ongold)}#qDlg.ok #qTop{fill:var(--gold)}
+#qSay{font-size:1.5rem;font-weight:800;min-height:2rem}#qMsg{margin:.35rem 0 .75rem;min-height:4.2rem}
+#qLoc{display:block;margin:0 auto .75rem;padding:.6rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}#qLoc:disabled{text-decoration:none}
+#qDone{background:var(--plum);color:var(--onband)}
+
+/* ---------- Background picture or texture: stays still while the page moves ---------- */
+html{background:var(--ivory)}
+.bg body{background:none}
+.bg body::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;background-image:var(--bgi);background-size:var(--bgs);background-position:var(--bgp)}
+
+/* ---------- How this page looks ---------- */
+#lkDlg{margin:auto auto 0;width:min(34rem,100%);max-width:100%;max-height:72vh;overflow:auto;overscroll-behavior:contain;border-top:.4rem solid var(--gold);padding-bottom:0}
+#lkDlg::backdrop{background:#0003}
+#lkBody h3{font-size:1.1875rem;font-weight:800;margin:1.25rem 0 .5rem}
+#lkBody .pick{margin:0}#lkBody .pick button:nth-child(2) span{font-size:1.12em}#lkBody .pick button:nth-child(3) span{font-size:1.25em}#lkBody .pick button{line-height:1.2}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.25rem,1fr));gap:.5rem}
+.tiles button{border:2px solid var(--rule);padding:.4rem;font-weight:700;font-size:1rem;line-height:1.15;min-height:3rem;overflow-wrap:anywhere}
+.tiles i{display:block;height:3rem;margin-bottom:.35rem;border:1px solid var(--rule)}
+.tiles [aria-pressed=true]{border-color:var(--plum);background:var(--plum);color:var(--onband)}
+#lkDone{position:sticky;bottom:0;margin-top:1.5rem;background:var(--plum);color:var(--onband);box-shadow:0 0 0 .5rem var(--ivory)}
+#lkReset{margin:1rem auto;position:relative}
+
+/* ---------- The other designs ---------- */
+#dial{display:none}
+.d-board #next>svg,.d-clock #next>svg,.d-day #next>svg{display:none}
+.d-board #nBox{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto;align-items:center;text-align:left;padding:1rem 1.125rem;border-bottom:.35rem solid var(--gold);column-gap:.75rem}
+.d-board #nAr{display:none}.d-board #nLab,.d-board #nName,.d-board #nLeft{grid-column:1}.d-board #nName{font-size:2.25rem}
+.d-board #nTime{grid-area:1/2/4/3;font-size:3.75rem}.d-board #nTime small{font-size:.36em}
+.d-board #times table:first-of-type{background:var(--ivory2)}
+.d-board #rows th{font-size:1.5rem;font-weight:800}.d-board #rows td:last-child{font-size:1.875rem}.d-board #rows tr:not(.sun) th,.d-board #rows tr:not(.sun) td{padding-block:.6rem}
+.d-board #rows tr.on{background:var(--plum);color:var(--onband);box-shadow:none}.d-board #rows tr.on td:last-child{color:var(--goldlt)}
+.d-clock #dial{display:block;width:min(17rem,76%);margin:0 auto .9rem}#dial svg{display:block;width:100%}
+#dial .rim{fill:var(--plum)}#dial .face{fill:var(--ivory);stroke:var(--goldlt);stroke-width:2.5}#dial .tk{stroke:var(--gold);stroke-width:1}#dial .tk.h{stroke:var(--ink);stroke-width:3}
+#dial text{font:800 21px AS,sans-serif;text-anchor:middle;fill:var(--ink)}#dial .hd1,#dial .hd2,#dial .hd3{stroke:var(--ink);stroke-linecap:round}#dial .hd1{stroke-width:7}#dial .hd2{stroke-width:4.5}#dial .hd3{stroke:var(--gold);stroke-width:1.6}#dial .pin{fill:var(--gold)}#dial .nx{fill:var(--goldlt)}
+.d-clock #nBox{padding-top:.9rem}.d-clock #nAr{display:none}.d-clock #nTime{font-size:3.75rem}
+.d-day #nBox{padding-top:1rem}
+.d-day #rows tr:not(.sun) th,.d-day #rows tr:not(.sun) td{border:0;padding-block:.7rem}.d-day #rows tr.sun th,.d-day #rows tr.sun td{border:0}
+.d-day #rows .ic{display:inline-block;width:2.1rem;height:2.1rem;vertical-align:middle;margin-right:.7rem}.ic svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.ic .f{fill:currentColor}
+#rows .t1{background:var(--t1);color:var(--tl)}#rows .t2{background:var(--t2);color:var(--tl)}#rows .t3{background:var(--t3);color:var(--tl)}#rows .t4{background:var(--t4);color:var(--td)}#rows .t5{background:var(--t5);color:var(--td)}
+.d-day #rows tr.on{background:var(--goldlt);color:var(--ongold);box-shadow:none}
+@media (max-width:350px){.d-board #nTime{font-size:3rem}}
+/* larger text on a narrow phone: the tables give up some of their spacing first */
+@media (max-width:430px){.large body{padding-left:.6rem;padding-right:.6rem}.large #rows th,.large #rows td,.large #times thead th{padding-left:.35rem;padding-right:.35rem}.large #rows th{font-size:1.125rem}.large #rows td:last-child{font-size:1.3125rem}.large #rows td{font-size:1.0625rem}.large #rows .ic{width:1.5rem;height:1.5rem;margin-right:.35rem}.large #month table th,.large #month table td{font-size:.8125rem}.large #coll th,.large #coll td{padding:.4rem .3rem;font-size:.9375rem}.large.d-board #nTime{font-size:2.75rem}.large #nTime{font-size:4rem}.large.d-board #nName{font-size:1.75rem}.large #jTime{font-size:1.875rem}}

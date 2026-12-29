@@ -459,3 +459,133 @@ html,body{height:100%;overflow:hidden;background:var(--ivory);cursor:none}
 .colBox th:first-child,.colBox td:first-child{text-align:left}.colBox td:last-child{font-weight:800}
 .colBox .tot td{background:var(--plum);color:var(--onband);font-weight:800;border-top:0;font-size:1.12em;padding:.08em .31em}.colBox .tot td:last-child{color:var(--goldlt)}
 .next.both #dates{font-size:37px}.next.both #dates b{font-size:46px}.sunpath.both #dates{font-size:38px}.sunpath.both #dates b{font-size:46px}
+
+/* ---------- Background pictures and textures ---------- */
+.bg #stage,.bg #slide{background-color:var(--ivory);background-image:var(--bgi);background-size:var(--bgs);background-position:var(--bgp)}
+.bg .rolling #panel{background:none}.bg .dial .face{fill:var(--ivory)}
+
+/* Round clock with the gold bar on: a little less for the logo and the times, so the countdown keeps its height */
+#stage.dial.noted:not(.port){grid-template-rows:132px auto auto 1fr 250px auto;row-gap:12px}
+
+/* ====================================================================================
+   Portrait: a tall screen, drawn at 1080x1920. Every design has its own version. All of it starts with #stage.port
+   ==================================================================================== */
+#stage.port{width:1080px;height:1920px;padding:36px 48px 0;column-gap:28px;row-gap:24px;grid-template:190px auto minmax(0,1fr) auto auto/300px 1fr;grid-template-areas:"logo dates" "clock clock" "times times" "count count" "tick tick"}
+#stage.port.both{grid-template:190px auto minmax(0,1fr) 390px auto auto/300px 1fr;grid-template-areas:"logo dates" "clock clock" "times times" "panel panel" "count count" "tick tick"}
+#stage.port>#logo{display:block;margin:0;height:190px;justify-self:start;align-self:center;object-position:left center}
+#stage.port #mLogo{display:none}
+#stage.port #dates{text-align:right;margin:0;padding:0;font-size:40px;line-height:1.2;align-self:center}#stage.port #dates b{font-size:54px}#stage.port #dates small{font-size:27px}
+#stage.port #dates #extra{font-size:1em;margin-left:0;width:auto;white-space:pre-line}
+#stage.port #clock{font-size:262px;margin:0;line-height:.78;align-self:center}
+#stage.port #clock small{font-size:.27em}#stage.port #clock .tail small{font-size:.24em}
+#stage.port #times{margin:0;padding:0}
+/* the countdown bar: words and number on one line, sunrise and sunset under them */
+#stage.port #count{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;align-content:center;gap:4px 22px;height:auto;min-height:124px;margin:0 -48px -24px;padding:14px 24px 16px}
+#stage.port #cLab{font-size:52px}#stage.port #cNum{font-size:88px;order:1}
+#stage.port #ram{order:2;grid-column:1/-1;margin:0;text-align:center;font-size:44px}
+#stage.port #ticker{height:74px;margin:0 -48px}
+/* the Jumu'ah box and the small box sit side by side */
+#stage.port #panel{margin:0;padding:20px 28px;gap:12px;border-top:8px solid var(--gold);border-left:0;background:var(--ivory2)}
+#stage.port #panel.stop{background:var(--plum)}
+#stage.port.jbox #jum{display:flex;flex-direction:column;align-self:stretch;justify-self:start;justify-content:center;align-items:center;gap:14px;width:390px;height:auto;margin:0}
+#stage.port.jbox #panel{margin:0 0 0 414px}
+#stage.port #jum div{font-size:50px;gap:16px}#stage.port #jumAr{display:block;font-size:50px}
+#stage.port #jumT{font-size:120px;gap:20px}#stage.port #jumT.two{flex-direction:column;gap:6px;font-size:84px;line-height:1}#stage.port #jumD{display:block;font-size:37px}
+#stage.port #qr{width:230px;height:230px;padding:12px}#stage.port #give{font-size:38px;gap:12px}
+
+/* the five times as rows: used by five of the designs */
+#stage.port.next #times,#stage.port.mihrab #times,#stage.port.sunpath #times,#stage.port.dial #times,#stage.port.daynight #times{display:grid;grid-template-columns:none;grid-template-rows:repeat(5,minmax(0,1fr));gap:0;margin:0 -48px;border:0;background:none}
+#stage.port.next .p,#stage.port.mihrab .p,#stage.port.sunpath .p,#stage.port.dial .p,#stage.port.daynight .p{display:grid;grid-template-columns:330px 1fr auto;grid-template-rows:1fr auto auto 1fr;justify-content:stretch;justify-items:start;align-items:center;align-content:stretch;column-gap:20px;margin:0;padding:0 48px;border:0;border-top:2px solid var(--rule)}
+#stage.port.next .en,#stage.port.mihrab .en,#stage.port.sunpath .en,#stage.port.dial .en,#stage.port.daynight .en{grid-area:2/1;font-size:62px;line-height:1;margin:0;padding:0}
+#stage.port.next .st,#stage.port.mihrab .st,#stage.port.sunpath .st,#stage.port.dial .st,#stage.port.daynight .st{grid-area:3/1;justify-self:start;font-size:37px;line-height:1.1;margin:4px 0 0}
+#stage.port.next .ar,#stage.port.mihrab .ar,#stage.port.sunpath .ar,#stage.port.dial .ar,#stage.port.daynight .ar{grid-area:1/2/5/3;justify-self:center;font-size:58px;line-height:1.2}
+#stage.port.next .jm,#stage.port.mihrab .jm,#stage.port.sunpath .jm,#stage.port.dial .jm,#stage.port.daynight .jm{grid-area:1/3/5/4;display:block;justify-self:end;align-self:center;text-align:right;font-size:min(124px,calc(380px/var(--len)));line-height:.85;margin:0}
+#stage.port.next .two .jm,#stage.port.mihrab .two .jm,#stage.port.sunpath .two .jm,#stage.port.dial .two .jm,#stage.port.daynight .two .jm{font-size:58px;line-height:1}
+
+/* 1 Arches: three arches over two */
+#stage.port.arches #times{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:20px}
+#stage.port.arches .p{grid-column:span 2;padding-bottom:22px}#stage.port.arches .p:nth-child(4){grid-column:2/4}#stage.port.arches .p:nth-child(5){grid-column:4/6}
+#stage.port.arches .ar{font-size:42px;line-height:1.15}#stage.port.arches .en{font-size:50px;line-height:1;margin-bottom:10px}
+#stage.port.arches .jm{font-size:calc(292px/var(--len));margin-bottom:12px}#stage.port.arches .st{font-size:35px}
+#stage.port.arches .two .jm{font-size:calc(214px/var(--len));line-height:.95;margin-bottom:6px}
+
+/* 2 Board */
+#stage.port.board #times{margin:0 -48px;grid-template-rows:62px repeat(5,minmax(0,1fr))}
+#stage.port.board .hd,#stage.port.board .p{grid-template-columns:35fr 26fr 39fr;padding:0 48px}
+#stage.port.board .hd{font-size:40px}#stage.port.board .en{font-size:66px}#stage.port.board .ar{font-size:40px}#stage.port.board .st{font-size:74px}
+#stage.port.board .jm{font-size:min(124px,calc(370px/var(--len)))}#stage.port.board .two .jm{font-size:62px;display:block;line-height:1}
+
+/* 3 Next prayer */
+#stage.port.next{grid-template:190px auto 290px minmax(0,1fr) auto/300px 1fr;grid-template-areas:"logo dates" "clock clock" "hero hero" "times times" "tick tick"}
+#stage.port.next.both{grid-template:190px auto 290px minmax(0,1fr) 390px auto/300px 1fr;grid-template-areas:"logo dates" "clock clock" "hero hero" "times times" "panel panel" "tick tick"}
+#stage.port.next #count{display:none}#stage.port.next #ticker{margin-top:0}
+#stage.port.next #hero{margin:0 -48px;padding:0 48px;border-bottom:8px solid var(--gold)}
+#stage.port.next #heroLab{font-size:46px}#stage.port.next #heroName{font-size:124px}#stage.port.next #heroIn{font-size:54px;margin-top:10px}#stage.port.next #heroTime{font-size:calc(520px/var(--hl))}
+#stage.port.next.longname #heroName{font-size:84px}
+#stage.port.next #times{margin-top:-24px}#stage.port.next .p:first-child{border-top:0}
+#stage.port.next.message #hero{display:none}
+
+/* 4 Rolling messages: six cells, with sunrise */
+#stage.port.rolling #times{margin:0 -48px;border-top:6px solid var(--gold);grid-template:repeat(3,minmax(0,1fr))/1fr 1fr}
+#stage.port.rolling .p{grid-template-columns:auto 1fr;grid-template-rows:1fr auto auto auto auto 1fr;padding:0 34px 0 48px;border:0;border-bottom:2px solid var(--rule);border-left:2px solid var(--rule)}
+#stage.port.rolling .p:nth-child(2n+1){border-left:0}#stage.port.rolling .p:nth-child(n+5){border-bottom:0}
+#stage.port.rolling .en{grid-area:2/1;font-size:56px}#stage.port.rolling .ar{grid-area:2/2;justify-self:end;font-size:46px}#stage.port.rolling .st{grid-area:4/1/5/3;font-size:38px;margin-top:8px}
+#stage.port.rolling .jm{grid-area:3/1/4/3;text-align:left;font-size:min(150px,calc(420px/var(--len)));line-height:.95;margin-top:8px}
+#stage.port.rolling .two .jm{font-size:82px;display:flex;gap:.3em}
+#stage.port.rolling #clock{align-self:center}
+
+/* 5 Mihrab */
+#stage.port.mihrab{grid-template:190px 540px minmax(0,1fr) auto/300px 1fr;grid-template-areas:"logo dates" "mid mid" "times times" "tick tick"}
+#stage.port.mihrab.both{grid-template:190px 540px minmax(0,1fr) 380px auto/300px 1fr;grid-template-areas:"logo dates" "mid mid" "times times" "panel panel" "tick tick"}
+#stage.port.mihrab #art{margin:0 60px -24px}#stage.port.mihrab #clock{font-size:236px;margin-top:36px}
+#stage.port.mihrab #count{min-height:0;margin:0 0 -4px;padding:0;gap:0 22px;align-self:end}#stage.port.mihrab #cLab{font-size:46px}#stage.port.mihrab #cNum{font-size:80px}
+#stage.port.mihrab .p{border-top:3px solid var(--gold)}#stage.port.mihrab .p.on{border-color:var(--plum)}#stage.port.mihrab .p:first-child{border-top-color:var(--plum)}
+
+/* 6 Sun path */
+#stage.port.sunpath{grid-template:190px auto 250px minmax(0,1fr) auto auto/300px 1fr;grid-template-areas:"logo dates" "clock clock" "art art" "times times" "count count" "tick tick"}
+#stage.port.sunpath.both{grid-template:190px auto 230px minmax(0,1fr) 370px auto auto/300px 1fr;grid-template-areas:"logo dates" "clock clock" "art art" "times times" "panel panel" "count count" "tick tick"}
+#stage.port.sunpath #art{grid-area:art;height:100%;align-self:stretch}
+#stage.port.sunpath #clock{font-size:240px}
+
+/* 7 Round clock */
+#stage.port.dial{grid-template:190px 230px 252px minmax(0,1fr) auto/500px 1fr;grid-template-areas:"logo dates" "art clock" "art count" "times times" "tick tick";row-gap:18px}
+#stage.port.dial.both{grid-template:190px 230px 252px minmax(0,1fr) 380px auto/500px 1fr;grid-template-areas:"logo dates" "art clock" "art count" "times times" "panel panel" "tick tick"}
+#stage.port.dial #art svg{width:500px;height:500px}
+#stage.port.dial #clock{font-size:178px;align-self:end;margin-bottom:14px}
+#stage.port.dial #count{display:flex;flex-direction:column;gap:0;align-self:start;margin:14px 0 0;padding:16px 18px;min-height:0;white-space:normal;text-align:center}
+#stage.port.dial #cLab{font-size:46px;line-height:1.05}#stage.port.dial #cNum{font-size:96px;white-space:nowrap}
+#stage.port.dial #times{background:var(--ivory2);border-top:6px solid var(--gold)}#stage.port.dial .p:first-child{border-top:0}
+#stage.port.dial #ticker{margin-top:-18px}
+
+/* 8 Day to night: bands across, from dawn to dark */
+#stage.port.daynight .p{grid-template-columns:120px 310px 1fr auto;border:0}
+#stage.port.daynight .ic{grid-area:1/1/5/2;align-self:center;margin:0}#stage.port.daynight .ic svg{width:104px;height:104px}
+#stage.port.daynight .en{grid-area:2/2}#stage.port.daynight .st{grid-area:3/2}#stage.port.daynight .ar{grid-area:1/3/5/4}#stage.port.daynight .jm{grid-area:1/4/5/5}
+
+/* Message only */
+#stage.port.message{grid-template:190px auto minmax(0,1fr) auto auto/300px 1fr!important;grid-template-areas:"logo dates" "clock clock" "panel panel" "count count" "tick tick"!important}
+#stage.port.message #panel{flex-direction:column;justify-content:center;gap:50px;padding:50px 60px}#stage.port.message #pin{flex:none}#stage.port.message #qr{width:420px;height:420px}#stage.port.message #give{font-size:52px}
+#stage.port.message #times{display:none}
+
+/* Full-screen slides */
+#stage.port #slide{grid-template-rows:minmax(0,1fr) 176px}#stage.port #slide.strip{grid-template-rows:minmax(0,1fr) 150px 176px}
+#stage.port #slide>div{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-content:center;row-gap:2px;font-size:50px}
+#stage.port #sNext{grid-column:1/-1;justify-self:center}#stage.port #sChar{font-size:36px;order:1}#stage.port #sClock{order:2;font-size:84px}
+#stage.port #sTimes span{font-size:40px}#stage.port #sTimes b{font-size:68px}#stage.port #sTimes b.two{flex-direction:column;gap:0;font-size:40px;line-height:1}
+#stage.port #sBody.pic.txt{grid-template-columns:none;grid-template-rows:minmax(0,58fr) minmax(0,42fr)}#stage.port #sBody.pic #sText{text-align:center;padding:24px 56px}
+#stage.port #sText{padding:40px 60px}
+#stage.port #sCols{flex-direction:column;align-items:center}
+#stage.port.only #slide{grid-template-rows:minmax(0,1fr)}#stage.port.only #slide>div{display:none}#stage.port.only #sText{padding:60px 60px 130px}#stage.port.only #sBody.pic.txt #sText{padding-bottom:150px}
+/* the appeal: thermometer and words, then the picture, then the code */
+#stage.port #sBody.ap:not(.coll) #sAp{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;padding:40px 44px;row-gap:30px}
+#stage.port .thermo{grid-area:1/1;height:620px;align-self:center;margin-right:40px}#stage.port .apText{grid-area:1/2}
+#stage.port #sBody .apPic{grid-area:2/1/3/3;justify-self:center;width:100%;height:400px;margin:0}
+#stage.port .apQr{grid-area:3/1/4/3;justify-self:center;margin:0;width:330px}
+#stage.port #sBody.coll #sAp{padding:14px 36px}#stage.port .colBox h2 span{display:block;margin:0}
+#stage.port.only #sBody.ap:not(.coll) #sAp{padding:50px 50px 130px}
+/* Countdown, phones off, overnight */
+#stage.port #soonLab{font-size:96px;padding:0 40px}#stage.port #soonNum{font-size:330px;margin:50px 0 80px}#stage.port #soon div{flex-direction:column;font-size:62px;padding:0 60px}#stage.port #soon svg{height:260px}
+#stage.port #quiet{padding:0 60px}#stage.port #quiet svg{height:520px}#stage.port #quiet h1{font-size:120px}#stage.port #quiet p{font-size:72px}
+#stage.port:not(.arches):not(.sunpath):not(.message) #dates{font-size:38px;line-height:1.16}#stage.port:not(.arches):not(.sunpath):not(.message) #dates b{font-size:50px}
+#stage.port #nClock{font-size:136px}#stage.port #nNext{font-size:46px}
+#stage.port .colBox th,#stage.port .colBox td{white-space:nowrap;padding-left:.18em;padding-right:.18em}#stage.port .colBox table{line-height:1.6}#stage.port .colBox th{padding-top:.5em}

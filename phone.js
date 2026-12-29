@@ -3,29 +3,43 @@
 'use strict';
 const P = window.PHONE, $ = id => document.getElementById(id), {now, key, plus, at, norm, slug, on, within, span} = P;
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const memo = {}, put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f() : $(id).textContent = v; } };
+const memo = {}, put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f(v) : $(id).textContent = v; } };
 /* the Phone tab: everything is on unless it says Off */
 const set = l => { const r = (P.sheet().Phone || []).find(x => norm(x.setting) === l); return r ? norm(r.value) : ''; }, ph = l => set(l) !== 'off';
 const here = x => on(x) && !/^(no|n|off)$/.test(norm(x['on phone']));      // the On phone column; empty means yes
 let off = 0, mOff = 0, which = 'j', seen = '';
 
-/* the Main Hall TV's colours, from the Screens and Settings tabs, unless "Same colours as the Main Hall" is Off in the Phone tab */
-function paint(D) {
-  const S = {}; for (const r of D.Settings || []) S[norm(r.setting)] = r.value;
-  const tv = (D.Screens || []).find(r => slug(r.screen) === 'main-hall') || (D.Screens || [])[0] || {}, q = new URLSearchParams(location.search).get('colours');
-  const c = P.colours(q || (ph('same colours as the main hall') ? tv.colours : '') || 'Plum and gold', S);
-  put('pal', JSON.stringify(c), () => { const R = document.documentElement, rgb = v => 'rgb(' + v.join() + ')';
-    let g = c['--gold']; while (P.contrast(g, c['--ivory']) < 5 && P.contrast(g, c['--ivory2']) < 21) { const n = P.mix(g, c.dark ? [255, 255, 255] : [0, 0, 0], .08); if (n.join() === g.join()) break; g = n; }      // gold words have to be readable
+/* ---------- How the page looks. The masjid's own look comes from the sheet; each person may change it on their own phone,
+   unless "People can change the look" is Off in the Phone tab. Then every phone shows the masjid's look, whatever was chosen before. ---------- */
+const LK = 'mm-look', Q = new URLSearchParams(location.search), SIZES = [['', 'Normal'], ['115', 'Large'], ['130', 'Larger']], DESIGNS = [['arch', 'Arch'], ['board', 'Board'], ['clock', 'Clock'], ['day', 'Day to night']];
+let look = {}; try { look = JSON.parse(localStorage.getItem(LK)) || {}; } catch (e) {}
+const free = () => ph('people can change the look'), pick = k => free() && look[k] || '';
+const setOf = D => { const S = {}; for (const r of D.Settings || []) S[norm(r.setting)] = r.value; return S; };
+/* the masjid's own look: the Main Hall's colours and background, unless the sheet gives phones their own */
+function house(D) {
+  const tv = (D.Screens || []).find(r => slug(r.screen) === 'main-hall') || (D.Screens || [])[0] || {}, L = P.looks(), own = norm(L['phone background']);
+  return {colours:(ph('same colours as the main hall') ? tv.colours : '') || 'Plum and gold', bg:own && !own.startsWith('same') ? L['phone background'] : tv.background || L['tv background'] || '', how:L['how strong'], design:(DESIGNS.find(x => norm(set('phone design')).startsWith(x[0])) || DESIGNS[0])[0]};
+}
+let design = 'arch';
+function paint(D, N) {
+  const H = house(D), R = document.documentElement, rgb = v => 'rgb(' + v.join() + ')', c = P.colours(Q.get('colours') || pick('colours') || H.colours, setOf(D));
+  const b = P.findBg(Q.get('bg') || pick('bg') || H.bg, N);
+  design = pick('design') || Q.get('design') || H.design;
+  put('pal', JSON.stringify([c, b, H.how, !!(b && b.u && P.loaded(b.u))]), () => {
     R.classList.toggle('dark', !!c.dark); for (const n of Object.keys(c)) if (n !== 'dark') R.style.setProperty(n, rgb(c[n]));
+    let [g, base] = P.backdrop(b, c, H.how, .8); while (P.contrast(g, base) < 5 && P.contrast(g, c['--ivory2']) < 21) { const n = P.mix(g, c.dark ? [255, 255, 255] : [0, 0, 0], .08); if (n.join() === g.join()) break; g = n; }      // gold words have to be readable
     R.style.setProperty('--goldink', rgb(g)); R.style.setProperty('--rule', `rgba(${c['--gold']},.33)`); document.querySelector('meta[name=theme-color]').content = rgb(c['--plum']); });
+  put('dsg', design, () => { for (const [k] of DESIGNS) R.classList.toggle('d-' + k, k === design); $('dial').innerHTML = design === 'clock' ? P.DIAL : ''; });
+  put('size', String(pick('size')), v => { R.style.fontSize = v ? parseInt(v) + '%' : ''; R.classList.toggle('large', !!v); });
+  const lg = P.logoUrl(); put('logo', lg && P.loaded(lg) ? lg : 'logo.png', v => { $('logo').referrerPolicy = 'no-referrer'; $('logo').src = v; });
+  $('lkOpen').hidden = !free(); if (!free() && $('lkDlg').open) $('lkDlg').close();
 }
 
 function draw() {
   const N = now(), C = P.conf(), D = P.sheet(), days = [...P.TT.keys()], first = days[0], last = days[days.length - 1];
   /* "Phone page" set to Off leaves only the logo and a short line */
-  const shut = !ph('phone page');
+  paint(D, N); const shut = !ph('phone page');
   $('off').hidden = !shut; document.querySelector('main').hidden = document.querySelector('footer').hidden = document.querySelector('header p').hidden = shut; if (shut) return;
-  paint(D);
   if (seen !== key(N)) { seen = key(N); off = 0; mOff = 0; }
   const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm', f = t => bare(t) + ap(t);
   const big = (e, t) => { e.textContent = bare(t); if (!C.h24) e.append(el('small', '', ap(t))); return e; };
@@ -39,13 +53,13 @@ function draw() {
   $('flash').hidden = !fl.length; put('flash', JSON.stringify(fl), () => $('flash').replaceChildren(...fl.map(t => el('p', '', t))));
 
   notifyDraw();
-  $('share').hidden = !ph('share button');
+  $('share').hidden = !ph('share button'); $('qBtn').hidden = !ph('qibla compass');
 
   /* next Jamaat, or the one going on now */
   const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of P.day(d, C) || []) p.j.forEach(t => ev.push({p, t, o, at:at(d, t)})); for (const x of P.eidJ(d)) ev.push({p:x.p, t:x.t, o, at:at(d, x.t)}); }
   ev.sort((a, b) => a.at - b.at);
   const next = ev.find(e => e.at > N), busy = ev.filter(e => e.at <= N && N - e.at < 5 * 6e4).pop(), e = busy || next;
-  $('next').hidden = !e;
+  $('next').hidden = !e; if (design === 'clock') P.hands(N, next);
   if (e) { put('nLab', busy ? 'Jamaat has started' : e.o ? 'Next Jamaat, tomorrow' : 'Next Jamaat'); put('nName', e.p.en); put('nTime', e.t + C.h24, () => big($('nTime'), e.t));
     put('nAr', e.p.ar, () => { const a = $('nAr'); a.textContent = ''; if (e.p.ju) a.append($('juAr').content.cloneNode(true)); else a.textContent = e.p.ar; });
     put('nLeft', busy ? '' : 'in ' + left(e.at - N)); }
@@ -54,10 +68,10 @@ function draw() {
   const d = plus(N, off), list = P.day(d, C), r = P.TT.get(key(d));
   put('dName', off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : P.DAYS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + P.MONTHS[d.getMonth()].slice(0, 3));
   $('prev').disabled = key(d) <= first; $('fwd').disabled = key(d) >= last;
-  put('rows', JSON.stringify([list, r, C.h24, !off && e && !e.o && e.p.k]), () => { const b = $('rows'); b.textContent = ''; if (!list) { const t = el('tr'), c = el('td', '', 'No timetable for this day yet.'); c.colSpan = 3; t.append(c); b.append(t); return; }
+  put('rows', JSON.stringify([design, list, r, C.h24, !off && e && !e.o && e.p.k]), () => { const b = $('rows'); b.textContent = ''; if (!list) { const t = el('tr'), c = el('td', '', 'No timetable for this day yet.'); c.colSpan = 3; t.append(c); b.append(t); return; }
     const sun = (n, t) => { if (!t) return; const x = el('tr', 'sun'), h = el('th', '', n), c = el('td'); h.scope = 'row'; c.append(big(el('span'), t)); x.append(h, c, el('td')); b.append(x); };
     list.forEach((p, i) => { if (i === 1) sun('Sunrise', r[3]); if (i === 3) sun('Sunset', r[12]);
-      const x = el('tr', !off && e && !e.o && e.p.k === p.k ? 'on' : ''), h = el('th', '', p.en), a = el('td'), c = el('td'); h.scope = 'row'; a.append(big(el('span'), p.st)); p.j.forEach(t => c.append(big(el('em'), t))); x.append(h, a, c); b.append(x); }); });
+      const x = el('tr', !off && e && !e.o && e.p.k === p.k ? 'on' : ''), h = el('th', '', p.en), a = el('td'), c = el('td'); h.scope = 'row'; if (design === 'day') { const s = el('span', 'ic'); s.innerHTML = P.SKY[p.k]; h.prepend(s); x.classList.add('t' + (i + 1)); } a.append(big(el('span'), p.st)); p.j.forEach(t => c.append(big(el('em'), t))); x.append(h, a, c); b.append(x); }); });
   put('fast', list && list[0].sehri ? `Sehri ends ${f(list[0].sehri)}, Iftar ${f(list[3].iftar)}` : '');
 
   /* the month */
@@ -146,6 +160,59 @@ const click = (id, f) => $(id).addEventListener('click', () => { f(); draw(); })
 click('prev', () => off--); click('fwd', () => off++); click('mPrev', () => mOff--); click('mFwd', () => mOff++);
 click('mBtn', () => { const h = $('month').hidden = !$('month').hidden; $('mBtn').setAttribute('aria-expanded', !h); $('mBtn').textContent = h ? 'Show the whole month' : 'Hide the month'; });
 for (const b of document.querySelectorAll('.pick button')) b.addEventListener('click', () => { which = b.dataset.w; for (const o of document.querySelectorAll('.pick button')) o.setAttribute('aria-pressed', o === b); draw(); });
+
+/* the choices, opened from the button at the bottom */
+const lk = $('lkDlg'), title = s => s.charAt(0).toUpperCase() + s.slice(1);
+function lookBody() {
+  const D = P.sheet(), S = setOf(D), H = house(D), box = $('lkBody'), css = v => 'rgb(' + v.join() + ')'; box.textContent = '';
+  const group = (head, k, cls, list) => { const g = el('div', cls); g.setAttribute('role', 'group'); g.setAttribute('aria-label', head);
+    for (const [v, name, art] of list) { const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', String((look[k] || '') === v)); if (art) { const i = el('i'); art(i); b.append(i); } b.append(el('span', '', name));
+      b.addEventListener('click', () => { if (v) look[k] = v; else delete look[k]; keep(); for (const o of g.children) o.setAttribute('aria-pressed', o === b); if (k === 'colours') { const y = lk.scrollTop; lookBody(); lk.scrollTop = y; } }); g.append(b); }
+    box.append(el('h3', '', head), g); };
+  const two = n => i => { const c = P.colours(n, S); i.style.background = `linear-gradient(90deg,${css(c['--ivory'])} 50%,${css(c['--plum'])} 50%)`; };
+  group('Text size', 'size', 'pick', SIZES);
+  group('Design', 'design', 'tiles', [['', "Masjid's design"], ...DESIGNS]);
+  group('Colours', 'colours', 'tiles', [['', "Masjid's colours", two(H.colours)], ...[...Object.keys(P.THEMES), ...Object.keys(P.DARK)].map(n => [n, title(n.replace(' and gold', '')), two(n)])]);
+  const c = P.colours(look.colours || H.colours, S), tex = b => i => { i.style.backgroundColor = css(c['--ivory']); if (b && b.u) { i.style.background = `url("${b.u}") center/cover`; return; } if (!b) return; const t = P.texture(b.tex, css(c['--gold']), .6); i.style.backgroundImage = t.css; i.style.backgroundSize = t.full ? 'cover' : t.w * .5 + 'px'; i.style.backgroundPosition = 'center bottom'; };
+  group('Background', 'bg', 'tiles', [['', "Masjid's background", tex(P.findBg(H.bg, now()))], ['plain', 'Plain', tex(null)], ...P.ownPics().map(x => [x.name, x.name, tex(x)]), ...Object.keys(P.TEX).map(n => [n, title(n), tex({tex:n})])]);
+}
+function keep() { try { Object.keys(look).length ? localStorage.setItem(LK, JSON.stringify(look)) : localStorage.removeItem(LK); } catch (e) {} draw(); }
+$('lkOpen').addEventListener('click', () => { lookBody(); lk.showModal(); lk.scrollTop = 0; });
+$('lkDone').addEventListener('click', () => lk.close());
+$('lkReset').addEventListener('click', () => { look = {}; keep(); lookBody(); lk.scrollTop = 0; });
+lk.addEventListener('click', e => { if (e.target === lk) lk.close(); });
+
+/* ---------- Qibla compass. The direction is worked out on the phone; a location, if someone gives it, is never sent or kept. ---------- */
+const RAD = Math.PI / 180, qDlg = $('qDlg'), MASJID = [52.553, -2.02];
+const qibla = ([la, lo]) => { const a = la * RAD, b = 21.42249 * RAD, d = (39.82617 - lo) * RAD; return (Math.atan2(Math.sin(d), Math.cos(a) * Math.tan(b) - Math.sin(a) * Math.cos(d)) / RAD + 360) % 360; };
+const WAY = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+let qAt = qibla(MASJID), head = null, unsure = false, qWait = 0, qNote = '', facing = false;
+function rose() {
+  const g = $('qRose'), NS = 'http://www.w3.org/2000/svg', add = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x) e.textContent = x; g.append(e); return e; }; g.textContent = '';
+  for (let i = 0; i < 72; i++) add('path', {d:`M0 -104V${i % 18 ? i % 6 ? -98 : -94 : -90}`, transform:`rotate(${i * 5})`, class:'tick'});
+  ['N', 'E', 'S', 'W'].forEach((l, i) => add('text', {y:-68, transform:`rotate(${i * 90})`, class:i ? '' : 'north'}, l));
+  /* the line to the Kaaba */
+  add('path', {d:'M0 14V-58', transform:`rotate(${qAt})`, class:'line'}); const k = add('g', {transform:`rotate(${qAt})`, class:'kaaba'}), box = document.createElementNS(NS, 'path'), band = document.createElementNS(NS, 'path'); box.setAttribute('d', 'M-13 -86H13V-58H-13Z'); band.setAttribute('d', 'M-13 -79H13V-74H-13Z'); band.setAttribute('class', 'band'); k.append(box, band);
+}
+function compass() {
+  const live = head != null, turn = live ? ((qAt - head + 540) % 360) - 180 : 0, ok = live && Math.abs(turn) <= 4; $('qRose').setAttribute('transform', `rotate(${live ? -head : 0})`); qDlg.classList.toggle('ok', ok);
+  if (ok && !facing && navigator.vibrate) navigator.vibrate(60); facing = ok;
+  put('qSay', ok ? 'You are facing the Qibla' : live ? `Turn ${turn > 0 ? 'right' : 'left'} ${Math.round(Math.abs(turn))}°` : `${Math.round(qAt)}° from north, ${WAY[Math.round(qAt / 45) % 8]}`);
+  put('qMsg', qNote || (live ? unsure ? 'The compass is not sure. Move your phone in a figure of eight a few times.' : 'Hold your phone flat, away from metal and magnets. It can be a few degrees out.' : Date.now() - qWait < 2500 ? 'Finding north…' : 'This phone or browser has no compass to use. Point north to the top of the dial and follow the line.'));
+}
+function sense(e) {
+  let h = null; if (typeof e.webkitCompassHeading === 'number') { if (e.webkitCompassAccuracy < 0) { unsure = true; return; } h = e.webkitCompassHeading; unsure = e.webkitCompassAccuracy > 25; }
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha; if (h == null) return; qNote = '';
+  h += (screen.orientation && screen.orientation.angle) || window.orientation || 0; const d = head == null ? 0 : ((h - head + 540) % 360) - 180; head = head == null ? (h + 360) % 360 : (head + d * .25 + 360) % 360; compass();
+}
+const EV = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; let qTick;
+$('qBtn').addEventListener('click', async () => { head = null; unsure = facing = false; qNote = ''; qWait = Date.now(); rose(); compass(); qDlg.showModal(); clearInterval(qTick); qTick = setInterval(compass, 500);
+  const E = window.DeviceOrientationEvent; if (E && E.requestPermission) { try { if (await E.requestPermission() !== 'granted') { qNote = 'The compass was not allowed. Close this page, open it again and choose Allow.'; compass(); } } catch (e) {} }      // iPhones ask first
+  if (qDlg.open) addEventListener(EV, sense); });
+qDlg.addEventListener('close', () => { removeEventListener(EV, sense); clearInterval(qTick); });
+$('qDone').addEventListener('click', () => qDlg.close()); qDlg.addEventListener('click', e => { if (e.target === qDlg) qDlg.close(); });
+$('qLoc').addEventListener('click', () => { if (!navigator.geolocation) return; const b = $('qLoc'); b.disabled = true; b.textContent = 'Finding where you are';
+  navigator.geolocation.getCurrentPosition(p => { qAt = qibla([p.coords.latitude, p.coords.longitude]); b.textContent = 'Using where you are now'; rose(); compass(); }, () => { b.disabled = false; b.textContent = 'Location was not allowed. Try again'; }, {timeout:15000, maximumAge:600000}); });
 
 /* passing the link on: the phone's own share list, or a copied link where there is none */
 $('share').addEventListener('click', async () => { const url = new URL('phone.html', location.href).href.split(/[?#]/)[0], b = $('share'), say = t => { b.textContent = t; setTimeout(() => b.textContent = 'Share with others', 4000); };
