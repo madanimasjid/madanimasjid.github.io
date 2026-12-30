@@ -222,3 +222,6 @@ details.row{display:block}details.row::after{display:none}
 /* the duas */
 #duList h2{margin:1.5rem 0 .5rem}.du{text-align:center;padding:.25rem 0 1rem}.du .ar{font:700 1.875rem/2.1 Amiri;white-space:pre-line}.du .en{font-size:1.25rem;font-weight:500;line-height:1.4;white-space:pre-line;margin-top:.4rem}.du .rf{font-size:1.0625rem;color:var(--goldink);margin-top:.35rem}
 #duList details:last-child{border-bottom:1px solid var(--rule)}#p-duas>h1{margin-top:0}
+
+/* swiping between the sections */
+body{touch-action:pan-y pinch-zoom}html{overflow-x:hidden}

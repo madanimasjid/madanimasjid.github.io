@@ -18,6 +18,16 @@ function go(p, back) {
 function show() { for (const e of document.querySelectorAll('.page')) e.hidden = e.id !== 'p-' + page; for (const b of $('nav').children) { const on = b.dataset.p === ({month:'times', duas:'more'}[page] || page); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); } }
 addEventListener('popstate', e => { const p = e.state && e.state.mm || 'times'; if (p !== page) go(p, true); });
 if (history.state && history.state.mm) history.replaceState(null, '');
+/* swiping left or right goes to the next section along the bottom. Qibla is left out: it opens by itself and asks for the location. */
+let sw = null;
+const slide = d => { const e = $('p-' + page); if (!e.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return; e.animate([{transform:`translateX(${d * 28}%)`, opacity:0}, {transform:'none', opacity:1}], {duration:180, easing:'ease-out'}); };
+function swipe(d) {
+  if (page === 'duas' || page === 'month') { if (d < 0) { const p = page === 'duas' ? 'more' : 'times'; page === 'duas' ? history.back() : go(p); setTimeout(() => page === p && slide(d), 60); } return; }
+  const L = [...$('nav').children].filter(b => !b.hidden && b.dataset.p !== 'qibla').map(b => b.dataset.p), p = L[L.indexOf(page) + d]; if (p) { go(p); slide(d); }
+}
+document.addEventListener('touchstart', e => { const t = e.touches[0]; sw = e.touches.length === 1 && ph('swipe between sections') && !document.querySelector('dialog[open]') && !(window.visualViewport && visualViewport.scale > 1.05) && t.clientX > 24 && t.clientX < innerWidth - 24 && !e.target.closest('input,select,textarea,#nav') ? {x:t.clientX, y:t.clientY, at:Date.now()} : null; }, {passive:true});      // the very edges belong to the phone's own Back
+document.addEventListener('touchcancel', () => { sw = null; });
+document.addEventListener('touchend', e => { if (!sw) return; const t = e.changedTouches[0], x = t.clientX - sw.x, y = t.clientY - sw.y, ok = Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y) && Date.now() - sw.at < 700; sw = null; if (ok) swipe(x < 0 ? 1 : -1); });
 $('duOpen').addEventListener('click', () => go('duas')); $('duBack').addEventListener('click', () => history.back());
 /* the times fit on one screen: on a shorter phone the parts at the top get smaller first, then everything a little */
 function fit() {
