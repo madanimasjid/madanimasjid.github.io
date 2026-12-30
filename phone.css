@@ -216,3 +216,9 @@ details.row{display:block}details.row::after{display:none}
 /* saving it on the home screen */
 #adDlg p{margin:.5rem 0 .75rem}#adDlg ol{list-style:none;counter-reset:n;margin-bottom:1.25rem}#adDlg li{counter-increment:n;display:flex;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--rule);font-weight:700}#adDlg li::before{content:counter(n);flex:none;width:1.75rem;height:1.75rem;line-height:1.75rem;text-align:center;border-radius:50%;background:var(--plum);color:var(--onband)}
 #adDlg li svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.3rem}#adDone{background:var(--plum);color:var(--onband)}
+/* the Donate page */
+#gHad{text-align:center;padding:0 .25rem}#gAr{font:700 1.875rem/1.9 Amiri}#gEn{font-size:1.25rem;font-weight:700}#gRef{color:var(--goldink)}#gAr:empty,#gEn:empty,#gRef:empty{display:none}
+#gHow{text-align:center;margin:.6rem 0 .75rem;line-height:1.3}#gUse h2{margin-bottom:.4rem}#gList{list-style:none}#gList li{padding:.35rem 0 .35rem 1.4rem;position:relative}#gList li::before{content:"";position:absolute;left:.2rem;top:.95rem;width:.55rem;height:.55rem;background:var(--gold);transform:rotate(45deg)}
+/* the duas */
+#duList h2{margin:1.5rem 0 .5rem}.du{text-align:center;padding:.25rem 0 1rem}.du .ar{font:700 1.875rem/2.1 Amiri;white-space:pre-line}.du .en{font-size:1.25rem;font-weight:500;line-height:1.4;white-space:pre-line;margin-top:.4rem}.du .rf{font-size:1.0625rem;color:var(--goldink);margin-top:.35rem}
+#duList details:last-child{border-bottom:1px solid var(--rule)}#p-duas>h1{margin-top:0}

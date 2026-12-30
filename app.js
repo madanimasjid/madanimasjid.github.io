@@ -447,7 +447,7 @@ function draw() {
   const donate = !!C.giveUrl, eid = eidNow(N, f);
   /* everything the message panel takes turns showing */
   const msgs = (D.Messages || []).filter(x => on(x) && (x.message || x.arabic) && mine(x) && within(span(x.from, x.until), key(N))).map(x => ({t:x.message, a:x.arabic, s:x['small text'], also:x.also}));
-  const recs = (D.Reminders || []).filter(x => (x.arabic || x.english) && !/a(d|t)han/i.test(x.type || '') && on(x) && (!norm(x.when).startsWith('ramadan') || !!rl)).map(x => ({a:x.arabic, t:x.english, s:x.reference, h:x.type}));
+  const recs = (D.Reminders || []).filter(x => (x.arabic || x.english) && !/a(d|t)han|donat/i.test(x.type || '') && on(x) && !/phone/i.test(x.show || '') && (!norm(x.when).startsWith('ramadan') || !!rl)).map(x => ({a:x.arabic, t:x.english, s:x.reference, h:x.type}));
   const inSheet = (D['99 names'] || []).filter(x => x.name || x.arabic);   // the sheet's list, or the built-in one if that tab is missing
   const NM = inSheet.length ? inSheet.filter(on).map(x => ({a:x.arabic, t:x.name, s:x.meaning, name:1})) : (window.NAMES || []).map(x => ({a:x[0], t:x[1], s:x[2], name:1}));
   if (C.msg) msgs.unshift({t:C.msg});

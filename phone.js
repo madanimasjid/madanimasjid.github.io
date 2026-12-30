@@ -12,12 +12,13 @@ let off = 0, mOff = 0, which = 'j', seen = '', page = 'times', strip = '', fitte
 /* ---------- The pages, opened from the buttons at the bottom. The phone's own Back button returns to the times ---------- */
 function go(p, back) {
   if (p === page) { scrollTo(0, 0); return; } const was = page; page = p; memo.mRows = null; if (p === 'times') { off = 0; mOff = 0; }
-  if (!back) { if (p === 'times') { if (history.state && history.state.mm) history.back(); } else history[was === 'times' ? 'pushState' : 'replaceState']({mm:p}, ''); }
+  if (!back) { const n = history.state && history.state.n || 0, deeper = was === 'times' || p === 'duas'; if (p === 'times') { if (n) history.go(-n); } else history[deeper ? 'pushState' : 'replaceState']({mm:p, n:n + (deeper ? 1 : 0)}, ''); }      // n: how many steps back the times are
   show(); draw(); scrollTo(0, 0);
 }
-function show() { for (const e of document.querySelectorAll('.page')) e.hidden = e.id !== 'p-' + page; for (const b of $('nav').children) { const on = b.dataset.p === (page === 'month' ? 'times' : page); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); } }
+function show() { for (const e of document.querySelectorAll('.page')) e.hidden = e.id !== 'p-' + page; for (const b of $('nav').children) { const on = b.dataset.p === ({month:'times', duas:'more'}[page] || page); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); } }
 addEventListener('popstate', e => { const p = e.state && e.state.mm || 'times'; if (p !== page) go(p, true); });
 if (history.state && history.state.mm) history.replaceState(null, '');
+$('duOpen').addEventListener('click', () => go('duas')); $('duBack').addEventListener('click', () => history.back());
 /* the times fit on one screen: on a shorter phone the parts at the top get smaller first, then everything a little */
 function fit() {
   const R = document.documentElement, T = $('p-times'); if (page !== 'times') { R.classList.remove('t1', 't2', 't3'); return; }
@@ -133,6 +134,12 @@ function draw() {
     if (Z.goal) { const i = el('i'), b = el('b'); b.style.width = Math.min(100, Z.got / Z.goal * 100) + '%'; i.append(b); a.append(el('p', '', `${m$(Z.got)} raised of ${m$(Z.goal)}`), i); }
     if (Z.own) { const l = el('a', 'wide', 'Donate to this appeal'); l.href = Z.url; l.target = '_blank'; l.rel = 'noopener'; a.append(l); } });
 
+  /* why to give, how to give every month, and what it is spent on. The hadith is the row of the Reminders tab with the type Donate page */
+  const raw = l => String(((D.Phone || []).find(x => norm(x.setting) === l) || {}).value || '').trim(), hd = (D.Reminders || []).find(x => /donat/i.test(x.type || '') && on(x) && (x.arabic || x.english));
+  $('gHad').hidden = !hd || !(give || ap1); if (hd) { put('gAr', hd.arabic || ''); put('gEn', hd.english || ''); put('gRef', hd.reference || ''); }
+  const pp = give && /paypal/i.test(C.giveUrl); $('gHow').hidden = !pp; put('gHow', pp ? 'You can give once, or set it up for every month once you open the link.' : '');
+  const use = raw('where your money goes').split(/\n|;/).map(x => x.trim()).filter(Boolean); $('gUse').hidden = !use.length || $('give').hidden; put('gList', JSON.stringify(use), () => $('gList').replaceChildren(...use.map(x => el('li', '', x))));
+
   /* Jumu'ah collections: months to tap open, newest first */
   const Q = C.col; $('coll').hidden = !Q.phone;
   put('coll', Q.phone ? JSON.stringify([Q.title, Q.year, Q.months]) : '', () => { const s = $('coll'); s.textContent = ''; if (!Q.phone) return; const tot = c => P.pounds(Math.round((c[0] + c[1]) * 100) / 100);
@@ -142,10 +149,12 @@ function draw() {
       bd.append(...m.weeks.map(w => row(w.name.replace('Friday ', '').replace(/(\d+ \w{3})\w*/, '$1'), w.c)), row('Total', m.c, 'tot')); t.append(hd, bd); d.append(h, t); s.append(d); });
     const y = el('p', 'year'); y.append(el('span', '', Q.year + ' total'), el('b', '', tot(Q.c))); s.append(y, el('p', 'split', `Cash ${P.pounds(Q.c[0])}, card ${P.pounds(Q.c[1])}`)); });
 
-  /* one hadith, dua or ayah a day, in the order of the Reminders tab */
-  const ram = C.ram && within(C.ram, key(N)), recs = !ph('dua or hadith of the day') ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && !/a(d|t)han/i.test(x.type || '') && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
-  $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? 'Today: ' + x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
-  if (page !== 'times' && $('n-' + (page === 'month' ? 'times' : page)).hidden) go('times'); else fit();
+  /* every dua in the sheet, each a line to tap open: the Reminders tab, then what is read after Namaz. The same dua is not listed twice */
+  const seenD = new Set(), dl = (rows, t) => (rows || []).filter(x => (x.arabic || x.english) && on(x)).map(x => { const n = t(x).trim(); return [/^dua$/i.test(n) && x.reference ? 'Dua, ' + x.reference : n || 'Dua', x.arabic || '', x.english || '', x.reference || '']; }).filter(x => { const k = norm(x[1] || x[2]).replace(/[^\p{L}]/gu, ''); if (seenD.has(k)) return false; seenD.add(k); return true; });
+  const duas = ph('duas') ? [['', dl((D.Reminders || []).filter(x => /\bdua\b/i.test(x.type || '')), x => x.type)], ['Read after Namaz', dl(D['After jamaat'], x => x.dua || '')]].filter(x => x[1].length) : [];
+  $('duOpen').hidden = !duas.length; put('duList', JSON.stringify(duas), () => $('duList').replaceChildren(...duas.flatMap(([head, l]) => [...(head ? [el('h2', '', head)] : []), ...l.map(([n, a, e, r]) => { const d = el('details', 'row'), s = el('summary'), v = el('div', 'du'); s.append(el('span', '', n));
+    if (a) { const x = el('p', 'ar', a); x.lang = 'ar'; x.dir = 'rtl'; v.append(x); } if (e) v.append(el('p', 'en', e)); if (r) v.append(el('p', 'rf', r)); d.append(s, v); return d; })])));
+  if (page !== 'times' && (page === 'duas' ? !duas.length : $('n-' + (page === 'month' ? 'times' : page)).hidden)) go('times'); else fit();
 }
 
 /* ---------- Notifications (OneSignal). Nothing from OneSignal loads until someone asks for them. ---------- */
