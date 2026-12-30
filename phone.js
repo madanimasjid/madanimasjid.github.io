@@ -7,7 +7,26 @@ const memo = {}, put = (id, v, f) => { if (memo[id] !== v) { memo[id] = v; f ? f
 /* the Phone tab: everything is on unless it says Off */
 const set = l => { const r = (P.sheet().Phone || []).find(x => norm(x.setting) === l); return r ? norm(r.value) : ''; }, ph = l => set(l) !== 'off';
 const here = x => on(x) && !/^(no|n|off)$/.test(norm(x['on phone']));      // the On phone column; empty means yes
-let off = 0, mOff = 0, which = 'j', seen = '';
+let off = 0, mOff = 0, which = 'j', seen = '', page = 'times', strip = '', fitted = '';
+
+/* ---------- The pages, opened from the buttons at the bottom. The phone's own Back button returns to the times ---------- */
+function go(p, back) {
+  if (p === page) { scrollTo(0, 0); return; } const was = page; page = p; memo.mRows = null; if (p === 'times') { off = 0; mOff = 0; }
+  if (!back) { if (p === 'times') { if (history.state && history.state.mm) history.back(); } else history[was === 'times' ? 'pushState' : 'replaceState']({mm:p}, ''); }
+  show(); draw(); scrollTo(0, 0);
+}
+function show() { for (const e of document.querySelectorAll('.page')) e.hidden = e.id !== 'p-' + page; for (const b of $('nav').children) { const on = b.dataset.p === (page === 'month' ? 'times' : page); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); } }
+addEventListener('popstate', e => { const p = e.state && e.state.mm || 'times'; if (p !== page) go(p, true); });
+if (history.state && history.state.mm) history.replaceState(null, '');
+/* the times fit on one screen: on a shorter phone the parts at the top get smaller first, then everything a little */
+function fit() {
+  const R = document.documentElement, T = $('p-times'); if (page !== 'times') { R.classList.remove('t1', 't2', 't3'); return; }
+  const k = JSON.stringify([innerWidth, innerHeight, R.className.replace(/ ?t[123]\b/g, ''), R.style.fontSize, ready, ...['strip', 'jLine', 'fast', 'sun'].map(i => $(i).hidden + $(i).textContent), $('rows').textContent.length, $('nName').textContent, $('nLeft').textContent.length > 0, $('logo').naturalWidth]); if (k === fitted) return; fitted = k;
+  const over = () => R.scrollHeight > innerHeight + 1; R.style.setProperty('--vh', innerHeight + 'px'); T.style.zoom = ''; R.classList.remove('t1', 't2', 't3');
+  if (over()) R.classList.add('t1'); if (over()) R.classList.add('t2');
+  if (R.classList.contains('large')) { if (over()) R.classList.add('t3'); } else for (let z = .96; over() && z > .75; z -= .04) T.style.zoom = z.toFixed(2);
+}
+let ready = false; if (document.fonts) document.fonts.ready.then(() => { ready = true; fit(); }); addEventListener('resize', () => fit());
 
 /* ---------- How the page looks. The masjid's own look comes from the sheet; each person may change it on their own phone,
    unless "People can change the look" is Off in the Phone tab. Then every phone shows the masjid's look, whatever was chosen before. ---------- */
@@ -39,7 +58,7 @@ function draw() {
   const N = now(), C = P.conf(), D = P.sheet(), days = [...P.TT.keys()], first = days[0], last = days[days.length - 1];
   /* "Phone page" set to Off leaves only the logo and a short line */
   paint(D, N); const shut = !ph('phone page');
-  $('off').hidden = !shut; document.querySelector('main').hidden = document.querySelector('footer').hidden = document.querySelector('header p').hidden = shut; if (shut) return;
+  $('off').hidden = !shut; document.querySelector('main').hidden = $('nav').hidden = document.querySelector('header p').hidden = shut; document.querySelector('header').hidden = !shut && page !== 'times'; if (shut) return;
   if (seen !== key(N)) { seen = key(N); off = 0; mOff = 0; }
   const bare = t => C.h24 ? t : (+t.slice(0, 2) % 12 || 12) + t.slice(2), ap = t => C.h24 ? '' : +t.slice(0, 2) < 12 ? 'am' : 'pm', f = t => bare(t) + ap(t);
   const big = (e, t) => { e.textContent = bare(t); if (!C.h24) e.append(el('small', '', ap(t))); return e; };
@@ -52,8 +71,8 @@ function draw() {
     (D['Flash messages'] || []).filter(x => here(x) && x['flash message'] && P.mine(x) && within(span(x.from, x.until), key(N))).map(x => x['flash message']);
   $('flash').hidden = !fl.length; put('flash', JSON.stringify(fl), () => $('flash').replaceChildren(...fl.map(t => el('p', '', t))));
 
-  notifyDraw();
-  $('share').hidden = !ph('share button'); $('qBtn').hidden = !ph('qibla compass');
+  const asks = notifyDraw();
+  $('share').hidden = !ph('share button'); $('n-qibla').hidden = !ph('qibla compass');
 
   /* next Jamaat, or the one going on now */
   const ev = []; for (const o of [0, 1]) { const d = plus(N, o); for (const p of P.day(d, C) || []) p.j.forEach(t => ev.push({p, t, o, at:at(d, t)})); for (const x of P.eidJ(d)) ev.push({p:x.p, t:x.t, o, at:at(d, x.t)}); }
@@ -69,13 +88,12 @@ function draw() {
   put('dName', off === 0 ? 'Today' : off === 1 ? 'Tomorrow' : P.DAYS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + P.MONTHS[d.getMonth()].slice(0, 3));
   $('prev').disabled = key(d) <= first; $('fwd').disabled = key(d) >= last;
   put('rows', JSON.stringify([design, list, r, C.h24, !off && e && !e.o && e.p.k]), () => { const b = $('rows'); b.textContent = ''; if (!list) { const t = el('tr'), c = el('td', '', 'No timetable for this day yet.'); c.colSpan = 3; t.append(c); b.append(t); return; }
-    const sun = (n, t) => { if (!t) return; const x = el('tr', 'sun'), h = el('th', '', n), c = el('td'); h.scope = 'row'; c.append(big(el('span'), t)); x.append(h, c, el('td')); b.append(x); };
-    list.forEach((p, i) => { if (i === 1) sun('Sunrise', r[3]); if (i === 3) sun('Sunset', r[12]);
-      const x = el('tr', !off && e && !e.o && e.p.k === p.k ? 'on' : ''), h = el('th', '', p.en), a = el('td'), c = el('td'); h.scope = 'row'; if (design === 'day') { const s = el('span', 'ic'); s.innerHTML = P.SKY[p.k]; h.prepend(s); x.classList.add('t' + (i + 1)); } a.append(big(el('span'), p.st)); p.j.forEach(t => c.append(big(el('em'), t))); x.append(h, a, c); b.append(x); }); });
+    list.forEach((p, i) => { const x = el('tr', !off && e && !e.o && e.p.k === p.k ? 'on' : ''), h = el('th', '', p.en), a = el('td'), c = el('td'); h.scope = 'row'; if (design === 'day') { const s = el('span', 'ic'); s.innerHTML = P.SKY[p.k]; h.prepend(s); x.classList.add('t' + (i + 1)); } a.append(big(el('span'), p.st)); p.j.forEach(t => c.append(big(el('em'), t))); x.append(h, a, c); b.append(x); }); });
+  put('sun', JSON.stringify(r && [r[3], r[12], C.h24]), () => $('sun').replaceChildren(...(r ? [r[3] && 'Sunrise ' + f(r[3]), r[12] && 'Sunset ' + f(r[12])].filter(Boolean).map(t => el('span', '', t)) : []))); $('sun').hidden = !r;
   put('fast', list && list[0].sehri ? `Sehri ends ${f(list[0].sehri)}, Iftar ${f(list[3].iftar)}` : '');
 
   /* the month */
-  if (!$('month').hidden) { const m = new Date(N.getFullYear(), N.getMonth() + mOff, 1), ym = key(m).slice(0, 7), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  if (page === 'month') { const m = new Date(N.getFullYear(), N.getMonth() + mOff, 1), ym = key(m).slice(0, 7), n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     put('mName', P.MONTHS[m.getMonth()] + ' ' + m.getFullYear()); $('mPrev').disabled = ym <= first.slice(0, 7); $('mFwd').disabled = ym >= last.slice(0, 7);
     const all = Array.from({length:n}, (_, i) => P.day(plus(m, i), C));
     put('mRows', JSON.stringify([ym, which, C.h24, key(N), all]), () => { const b = $('mRows'); b.textContent = ''; all.forEach((q, i) => { const g = plus(m, i); if (!q) return;
@@ -85,23 +103,31 @@ function draw() {
   /* Jumu'ah: this Friday until its last Jamaat is over */
   let F = plus(N, (5 - N.getDay() + 7) % 7), q = P.day(F, C);
   if (q && N.getDay() === 5 && N > +at(F, q[1].j[q[1].j.length - 1]) + C.juMins * 6e4) { F = plus(N, 7); q = P.day(F, C); }
-  $('jum').hidden = !q || !ph("jumu'ah times");
-  if (q) { put('jDay', key(F) === key(N) ? 'Today' : P.longDay(F)); put('jTime', q[1].j.join() + C.h24, () => { $('jTime').textContent = ''; q[1].j.forEach(t => $('jTime').append(big(el('em'), t))); });
+  $('jum').hidden = !q || !ph("jumu'ah times"); $('jLine').hidden = $('jum').hidden || (F && key(F) === key(N));
+  if (q) { put('jLine', key(F) + q[1].j.join() + C.h24, () => { $('jLine').firstChild.textContent = "Jumu'ah, " + P.longDay(F); $('jLine').lastChild.textContent = q[1].j.map(f).join(', '); }); put('jDay', key(F) === key(N) ? 'Today' : P.longDay(F)); put('jTime', q[1].j.join() + C.h24, () => { $('jTime').textContent = ''; q[1].j.forEach(t => $('jTime').append(big(el('em'), t))); });
     const inf = ph("jumu'ah details") ? P.juDetails(F, C, f) : []; put('jMore', inf.map(x => [inf.length > 1 ? x.h : '', x.t, x.s].filter(Boolean).join('\n')).join('\n\n')); }
 
   /* Janazah and changed times, then announcements and posters */
   const note = (h, t, u) => { const n = el('article', 'note'); if (u) { const i = el('img'); i.src = u; i.alt = h || 'Poster'; i.referrerPolicy = 'no-referrer'; n.append(i); } if (h) n.append(el('h3', '', h)); if (t) n.append(el('p', '', t)); return n; };
   const top = [...P.eidNow(N, f).map(x => [x.name, [x.when, ...x.times, x.note].filter(Boolean).join('\n')]), ...(ph('janazah notices') ? P.janazah(N, C, f).map(x => ['Janazah: ' + x.name, [x.when, x.place, x.note].filter(Boolean).join('\n')]) : []),
     ...(ph('jamaat change notice') ? P.changes(N, C, f).map(c => [(c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time') + ' from ' + c.when, c.list.map(x => `${x.en} ${x.now} (was ${x.was})`).join('\n')]) : [])];
-  put('urgent', JSON.stringify(top), () => $('urgent').replaceChildren(...top.map(x => note(...x))));
+  put('urgent', JSON.stringify(top), () => $('urgent').replaceChildren(...top.map(x => note(...x)))); $('urgent').hidden = !top.length;
   const news = [...(ph('posters and events') ? P.slides(key(N), C) : []).map(x => [x.h, x.t, x.u]),
     ...(ph('announcements') ? D.Messages || [] : []).filter(x => here(x) && x.message && !(x.also && ph('posters and events')) && P.mine(x) && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
-  put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(x => note(...x))] : [])));
+  /* short ones show in full; a longer one, or a poster, is a line to tap open. A single one is open already */
+  const fold = ([h, t, u]) => { if (!u && (h + (t || '')).length < 140) return note(h, t); const d = el('details', 'note'), s = el('summary'), n = note('', t, u), i = n.querySelector('img'); d.open = news.length === 1; s.append(el('span', '', h || 'Poster')); if (i) i.alt = h || 'Poster'; d.append(s, ...n.childNodes); return d; };
+  put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(fold)] : [el('p', 'none', 'No announcements at the moment.')])));
+
+  /* one line at the top of the times: what matters most today. It opens the notices */
+  const lines = [...top.map(x => x[0]), ...fl], all = JSON.stringify([top, fl, news]); let seenN = ''; try { seenN = localStorage.getItem('mm-seen') || ''; } catch (e) {}
+  strip = lines.length ? 'notices' : asks ? 'more' : ''; $('strip').hidden = !strip; put('strip', JSON.stringify([lines, asks]), () => { $('strip').firstChild.textContent = lines[0] || 'Get Namaz and Jamaat notifications'; $('strip').lastChild.textContent = lines.length > 1 ? `+${lines.length - 1}` : ''; });
+  if (page === 'notices' && seenN !== all) { try { localStorage.setItem('mm-seen', all); } catch (e) {} seenN = all; }
+  $('n-notices').classList.toggle('dot', !!(top.length + fl.length + news.length) && seenN !== all);
 
   /* donations */
   $('gChar').hidden = !C.charity; put('gChar', C.charity ? 'Registered charity ' + C.charity : ''); $('char').hidden = !C.charity; put('char', C.charity ? 'Madina Education Trust, registered charity ' + C.charity : '');
   const Z = C.ap, ap1 = ph('appeal bar') && Z.on, give = C.giveUrl && ph('donate button'), m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
-  $('give').hidden = !give && !ap1; $('gLink').hidden = !give; if (give) $('gLink').href = C.giveUrl;
+  $('give').hidden = !give && !ap1; $('n-give').hidden = !give && !ap1 && !C.col.phone; put('gHead', give || ap1 ? 'Donate' : 'Collections'); $('gLink').hidden = !give; if (give) $('gLink').href = C.giveUrl;
   put('appeal', ap1 ? JSON.stringify(Z) : '', () => { const a = $('appeal'); a.textContent = ''; if (!ap1) return; a.append(el('h2', '', Z.name || 'Appeal')); if (Z.pic) { const m = el('img'); m.referrerPolicy = 'no-referrer'; m.alt = ''; m.onerror = () => m.remove(); m.src = Z.pic; a.append(m); } if (Z.text) a.append(el('p', '', Z.text));
     if (Z.goal) { const i = el('i'), b = el('b'); b.style.width = Math.min(100, Z.got / Z.goal * 100) + '%'; i.append(b); a.append(el('p', '', `${m$(Z.got)} raised of ${m$(Z.goal)}`), i); }
     if (Z.own) { const l = el('a', 'wide', 'Donate to this appeal'); l.href = Z.url; l.target = '_blank'; l.rel = 'noopener'; a.append(l); } });
@@ -118,18 +144,20 @@ function draw() {
   /* one hadith, dua or ayah a day, in the order of the Reminders tab */
   const ram = C.ram && within(C.ram, key(N)), recs = !ph('dua or hadith of the day') ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && !/a(d|t)han/i.test(x.type || '') && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
   $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
+  if (page !== 'times' && $('n-' + (page === 'month' ? 'times' : page)).hidden) go('times'); else fit();
 }
 
 /* ---------- Notifications (OneSignal). Nothing from OneSignal loads until someone asks for them. ---------- */
 const NK = 'mm-notify', KINDS = ['begins', 'jamaat', 'news', 'janazah'], old = () => { try { return JSON.parse(localStorage.getItem(NK)); } catch (e) { return null; } }, save = v => { try { v ? localStorage.setItem(NK, JSON.stringify(v)) : localStorage.removeItem(NK); } catch (e) {} };
-let mine = old(), busyN = false, say = '', sdk;
+let mine = old(), busyN = false, say = '', sdk, declined = false; try { declined = !!localStorage.getItem('mm-nt-no'); } catch (e) {}
+$('ntNo').addEventListener('click', () => { declined = true; try { localStorage.setItem('mm-nt-no', '1'); } catch (e) {} go('times'); });
 const offered = k => ph({begins:'notify when namaz begins', jamaat:'notify before jamaat', news:'notify new announcements', janazah:'notify janazah'}[k]);
 const mins0 = v => { const n = parseInt(v); return isFinite(n) ? Math.min(60, Math.max(0, n)) : 15; };
 const able = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 const home = matchMedia('(display-mode: standalone)').matches || navigator.standalone, apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function notifyDraw() {
   const on = (set('phone notifications') === 'on' || new URLSearchParams(location.search).has('notify')) && KINDS.some(offered) && (able || (apple && !home));
-  if (!on) { $('notify').hidden = $('ntOpen').hidden = true; return; }
+  if (!on) { $('notify').hidden = $('ntOpen').hidden = true; return false; }
   const mins = mins0(set('minutes before jamaat')), ready = able && !(apple && !home), blocked = ready && Notification.permission === 'denied';
   put('ntJ', mins ? `Jamaat, ${mins} minutes before` : 'When Jamaat starts');
   /* the page only invites people; once they have answered, the settings open from the button at the bottom */
@@ -139,6 +167,7 @@ function notifyDraw() {
   $('ntPick').hidden = $('ntStop').hidden = !mine || blocked; $('ntBtn').hidden = !ready; $('ntBtn').disabled = $('ntStop').disabled = busyN;
   put('ntBtn', busyN ? 'Please wait' : 'Get notifications');
   for (const i of document.querySelectorAll('#ntPick input')) { i.closest('label').hidden = !offered(i.value); i.checked = !!(mine && mine[i.value]); i.disabled = busyN; }
+  return !$('notify').hidden && !declined;
 }
 const load = () => sdk = sdk || new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), 20000);
   (window.OneSignalDeferred = window.OneSignalDeferred || []).push(async O => { try { await O.init({appId:'acd2de3a-298f-4b5f-a854-ede801d26a26', safari_web_id:'web.onesignal.auto.521cdcf4-43b8-4659-a2e2-fd037f95e0d5', serviceWorkerPath:'OneSignalSDKWorker.js', serviceWorkerParam:{scope:'/push/'}, notifyButton:{enable:false}, welcomeNotification:{disable:true}}); clearTimeout(t); ok(O); } catch (e) { clearTimeout(t); no(e); } });
@@ -158,7 +187,7 @@ if (mine && able && Notification.permission === 'granted') load().catch(() => {}
 
 const click = (id, f) => $(id).addEventListener('click', () => { f(); draw(); });
 click('prev', () => off--); click('fwd', () => off++); click('mPrev', () => mOff--); click('mFwd', () => mOff++);
-click('mBtn', () => { const h = $('month').hidden = !$('month').hidden; $('mBtn').setAttribute('aria-expanded', !h); $('mBtn').textContent = h ? 'Show the whole month' : 'Hide the month'; });
+$('mBtn').addEventListener('click', () => { go('month'); const t = document.querySelector('#mRows .on'); if (t) t.scrollIntoView({block:'center'}); }); $('mBack').addEventListener('click', () => go('times'));
 for (const b of document.querySelectorAll('.pick button')) b.addEventListener('click', () => { which = b.dataset.w; for (const o of document.querySelectorAll('.pick button')) o.setAttribute('aria-pressed', o === b); draw(); });
 
 /* the choices, opened from the button at the bottom */
@@ -182,22 +211,23 @@ $('lkDone').addEventListener('click', () => lk.close());
 $('lkReset').addEventListener('click', () => { look = {}; keep(); lookBody(); lk.scrollTop = 0; });
 lk.addEventListener('click', e => { if (e.target === lk) lk.close(); });
 
-/* ---------- Qibla compass. The direction is worked out on the phone; a location, if someone gives it, is never sent or kept. ---------- */
+/* ---------- Qibla compass. The direction is worked out on the phone; the location is never sent or kept. ---------- */
 const RAD = Math.PI / 180, qDlg = $('qDlg'), MASJID = [52.553, -2.02];
 const qibla = ([la, lo]) => { const a = la * RAD, b = 21.42249 * RAD, d = (39.82617 - lo) * RAD; return (Math.atan2(Math.sin(d), Math.cos(a) * Math.tan(b) - Math.sin(a) * Math.cos(d)) / RAD + 360) % 360; };
 const WAY = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-let qAt = qibla(MASJID), head = null, unsure = false, qWait = 0, qNote = '', facing = false;
+let qAt = qibla(MASJID), head = null, unsure = false, qWait = 0, qNote = '', facing = false, finding = true;
 function rose() {
   const g = $('qRose'), NS = 'http://www.w3.org/2000/svg', add = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x) e.textContent = x; g.append(e); return e; }; g.textContent = '';
   for (let i = 0; i < 72; i++) add('path', {d:`M0 -104V${i % 18 ? i % 6 ? -98 : -94 : -90}`, transform:`rotate(${i * 5})`, class:'tick'});
   ['N', 'E', 'S', 'W'].forEach((l, i) => add('text', {y:-68, transform:`rotate(${i * 90})`, class:i ? '' : 'north'}, l));
+  if (finding) return;
   /* the line to the Kaaba */
   add('path', {d:'M0 14V-58', transform:`rotate(${qAt})`, class:'line'}); const k = add('g', {transform:`rotate(${qAt})`, class:'kaaba'}), box = document.createElementNS(NS, 'path'), band = document.createElementNS(NS, 'path'); box.setAttribute('d', 'M-13 -86H13V-58H-13Z'); band.setAttribute('d', 'M-13 -79H13V-74H-13Z'); band.setAttribute('class', 'band'); k.append(box, band);
 }
 function compass() {
-  const live = head != null, turn = live ? ((qAt - head + 540) % 360) - 180 : 0, ok = live && Math.abs(turn) <= 4; $('qRose').setAttribute('transform', `rotate(${live ? -head : 0})`); qDlg.classList.toggle('ok', ok);
+  const live = head != null, turn = live ? ((qAt - head + 540) % 360) - 180 : 0, ok = live && !finding && Math.abs(turn) <= 4; $('qRose').setAttribute('transform', `rotate(${live ? -head : 0})`); qDlg.classList.toggle('ok', ok);
   if (ok && !facing && navigator.vibrate) navigator.vibrate(60); facing = ok;
-  put('qSay', ok ? 'You are facing the Qibla' : live ? `Turn ${turn > 0 ? 'right' : 'left'} ${Math.round(Math.abs(turn))}°` : `${Math.round(qAt)}° from north, ${WAY[Math.round(qAt / 45) % 8]}`);
+  put('qSay', finding ? 'Finding where you are…' : ok ? 'You are facing the Qibla' : live ? `Turn ${turn > 0 ? 'right' : 'left'} ${Math.round(Math.abs(turn))}°` : `${Math.round(qAt)}° from north, ${WAY[Math.round(qAt / 45) % 8]}`);
   put('qMsg', qNote || (live ? unsure ? 'The compass is not sure. Move your phone in a figure of eight a few times.' : 'Hold your phone flat, away from metal and magnets. It can be a few degrees out.' : Date.now() - qWait < 2500 ? 'Finding north…' : 'This phone or browser has no compass to use. Point north to the top of the dial and follow the line.'));
 }
 function sense(e) {
@@ -206,13 +236,17 @@ function sense(e) {
   h += (screen.orientation && screen.orientation.angle) || window.orientation || 0; const d = head == null ? 0 : ((h - head + 540) % 360) - 180; head = head == null ? (h + 360) % 360 : (head + d * .25 + 360) % 360; compass();
 }
 const EV = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; let qTick;
-$('qBtn').addEventListener('click', async () => { head = null; unsure = facing = false; qNote = ''; qWait = Date.now(); rose(); compass(); qDlg.showModal(); clearInterval(qTick); qTick = setInterval(compass, 500);
+$('n-qibla').addEventListener('click', async () => { head = null; unsure = facing = false; qNote = ''; qWait = Date.now(); finding = true; put('qFrom', ''); rose(); compass(); qDlg.showModal(); clearInterval(qTick); qTick = setInterval(compass, 500);
   const E = window.DeviceOrientationEvent; if (E && E.requestPermission) { try { if (await E.requestPermission() !== 'granted') { qNote = 'The compass was not allowed. Close this page, open it again and choose Allow.'; compass(); } } catch (e) {} }      // iPhones ask first
-  if (qDlg.open) addEventListener(EV, sense); });
+  if (qDlg.open) { addEventListener(EV, sense); locate(); } });
 qDlg.addEventListener('close', () => { removeEventListener(EV, sense); clearInterval(qTick); });
 $('qDone').addEventListener('click', () => qDlg.close()); qDlg.addEventListener('click', e => { if (e.target === qDlg) qDlg.close(); });
-$('qLoc').addEventListener('click', () => { if (!navigator.geolocation) return; const b = $('qLoc'); b.disabled = true; b.textContent = 'Finding where you are';
-  navigator.geolocation.getCurrentPosition(p => { qAt = qibla([p.coords.latitude, p.coords.longitude]); b.textContent = 'Using where you are now'; rose(); compass(); }, () => { b.disabled = false; b.textContent = 'Location was not allowed. Try again'; }, {timeout:15000, maximumAge:600000}); });
+/* the phone's own location. If it cannot be had, the direction is worked out from the masjid and the page says so */
+function locate() {
+  const set = (at, say) => { qAt = qibla(at); finding = false; put('qFrom', say); rose(); compass(); }, no = e => set(MASJID, e && e.code === 1 ? 'Your location is not allowed, so this is the Qibla from the masjid. Allow location for this page to use it elsewhere.' : 'Your location could not be found, so this is the Qibla from the masjid.');
+  finding = true; put('qFrom', ''); compass(); if (!navigator.geolocation) return no();
+  navigator.geolocation.getCurrentPosition(p => set([p.coords.latitude, p.coords.longitude], 'From where you are now'), no, {timeout:15000, maximumAge:600000});
+}
 
 /* passing the link on: the phone's own share list, or a copied link where there is none */
 $('share').addEventListener('click', async () => { const url = new URL('phone.html', location.href).href.split(/[?#]/)[0], b = $('share'), say = t => { b.textContent = t; setTimeout(() => b.textContent = 'Share with others', 4000); };
@@ -233,9 +267,11 @@ if (window.COUNT && location.protocol === 'https:' && location.hostname.endsWith
   addEventListener('appinstalled', () => tell('Saved to home screen (Android)')); $('share').addEventListener('click', () => tell('Pressed Share'));
 }
 
-P.draw = draw; draw(); P.pull();
+for (const b of $('nav').children) if (b.dataset.p !== 'qibla') b.addEventListener('click', () => go(b.dataset.p));
+$('strip').addEventListener('click', () => go(strip)); $('jLine').addEventListener('click', () => go('notices'));
+show(); P.draw = draw; draw(); P.pull();
 setInterval(() => { if (!document.hidden) try { draw(); } catch (e) { console.error(e); } }, 1000);
 setInterval(() => { if (!document.hidden) P.pull(); }, 120000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); P.pull(); } });
+let gone = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { gone = Date.now(); return; } if (page !== 'times' && Date.now() - gone > 6e5 && !document.querySelector('dialog[open]')) go('times'); draw(); P.pull(); });      // back after ten minutes: the times again
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -20,7 +20,7 @@ header img{height:5.5rem;width:auto;max-width:45%;object-fit:contain;object-posi
 header p{text-align:right}
 header b,header span{display:block}
 header b{font-weight:800;font-size:1.25rem;color:var(--goldink)}
-main>section{margin-bottom:1.75rem}
+.page>section{margin-bottom:1.25rem}
 
 /* next jamaat, under the masjid's arch */
 #next{text-align:center;color:var(--onband)}
@@ -45,13 +45,10 @@ table{width:100%;border-collapse:collapse}
 #times thead th{padding:.25rem .75rem;text-align:right;font-weight:500}
 #rows small{font-size:.65em;font-weight:700;margin-left:.08em}
 #rows em{display:block;font-style:normal}
-#rows tr.sun th,#rows tr.sun td{font-size:1.0625rem;font-weight:500;padding-block:.35rem;color:var(--goldink)}
 #rows tr.on{background:var(--ivory2);box-shadow:inset .3rem 0 var(--gold)}
 #fast{font-weight:700;text-align:center;padding:.6rem;background:var(--ivory2)}
 #fast:empty{display:none}
 .wide{display:block;width:100%;padding:.8rem 1rem;text-align:center;text-decoration:none;font-weight:700;font-size:1.1875rem;border:2px solid var(--ink)}
-#mBtn{margin-top:.75rem}
-#month{margin-top:.75rem}
 .pick{display:flex;margin:.25rem 0 .5rem}
 .pick button{flex:1;padding:.55rem;border:2px solid var(--ink);font-weight:700}
 .pick button+button{border-left:0}
@@ -81,14 +78,11 @@ table{width:100%;border-collapse:collapse}
 #appeal:not(:empty){margin-bottom:.9rem}#appeal img{display:block;width:100%;margin:.6rem 0}#appeal p{white-space:pre-line}#appeal .wide{margin-top:.9rem}
 #appeal i{display:block;height:.8rem;background:var(--ivory2);margin-top:.4rem}
 #appeal i b{display:block;height:100%;background:var(--gold)}
-#dua{text-align:center;border-block:1px solid var(--rule);padding:1.25rem .25rem}
+#dua>div{text-align:center;padding:0 0 1.25rem}
 #dAr{font:700 1.75rem/2 Amiri;margin:.35rem 0}
 #dAr:empty{display:none}
 #dEn{font-size:1.25rem;white-space:pre-line}
 #dRef{color:var(--goldink);margin-top:.35rem}
-footer{text-align:center}
-#share{margin:0 0 1.25rem}
-footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #add{margin-bottom:1.75rem;background:var(--ivory2);padding:1rem 1.125rem}
 #addBtn{margin-top:.75rem}
 @media (max-width:350px){#month table th,#month table td{font-size:.9375rem}#nTime{font-size:3.75rem}}
@@ -104,8 +98,7 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 #ntDlg,#qDlg,#lkDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--ink);padding:1.375rem 1.25rem}
 #ntDlg::backdrop,#qDlg::backdrop,#lkDlg::backdrop{background:#2f0a28b3}
 #ntDone{background:var(--plum);color:var(--onband)}
-#ntStop,#ntOpen,#lkOpen,#lkReset{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
-#ntOpen,#lkOpen{margin:0 auto 1rem}
+#ntStop,#ntNo,#lkReset{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 #ntMsg{margin-bottom:.9rem}
 
 #coll summary{display:flex;align-items:center;justify-content:space-between;padding:.7rem .75rem;border-top:1px solid var(--rule,#e4d3a8);cursor:pointer;font-weight:700;list-style:none}
@@ -118,13 +111,12 @@ footer>a{display:inline-block;padding:.6rem 1rem;font-weight:700}
 .dark header img{background:#fffaf0;padding:.4rem .6rem;border-radius:.6rem;height:6rem}
 .dark #ntDlg,.dark #qDlg,.dark #lkDlg{border:2px solid var(--gold)}
 #gChar{text-align:center;font-size:1rem;margin-top:.5rem}
-#qBtn{margin-bottom:1.75rem}
 #qDlg{text-align:center}#qDial{display:block;width:min(17rem,72vw,44vh);margin:.75rem auto}
 #qDial circle{fill:var(--ivory2);stroke:var(--gold);stroke-width:2}#qDial .tick{stroke:var(--ink);stroke-width:1.2;opacity:.55}#qDial text{fill:var(--ink);font:800 17px "Alegreya Sans",sans-serif;text-anchor:middle}#qDial .north{fill:var(--goldink)}
 #qDial .line{stroke:var(--gold);stroke-width:4;stroke-linecap:round}#qDial .kaaba path{fill:#1c1418;stroke:var(--gold);stroke-width:1.2}#qDial .kaaba .band{fill:var(--gold);stroke:none}#qTop{fill:var(--ink)}
 #qDlg.ok circle{fill:var(--goldlt)}#qDlg.ok .tick{stroke:var(--ongold)}#qDlg.ok #qDial text{fill:var(--ongold)}#qDlg.ok #qTop{fill:var(--gold)}
 #qSay{font-size:1.5rem;font-weight:800;min-height:2rem}#qMsg{margin:.35rem 0 .75rem;min-height:4.2rem}
-#qLoc{display:block;margin:0 auto .75rem;padding:.6rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}#qLoc:disabled{text-decoration:none}
+#qFrom{margin:0 0 .9rem;font-weight:700;min-height:1.5rem}
 #qDone{background:var(--plum);color:var(--onband)}
 
 /* ---------- Background picture or texture: stays still while the page moves ---------- */
@@ -165,3 +157,59 @@ html{background:var(--ivory)}
 @media (max-width:350px){.d-board #nTime{font-size:3rem}}
 /* larger text on a narrow phone: the tables give up some of their spacing first */
 @media (max-width:430px){.large body{padding-left:.6rem;padding-right:.6rem}.large #rows th,.large #rows td,.large #times thead th{padding-left:.35rem;padding-right:.35rem}.large #rows th{font-size:1.125rem}.large #rows td:last-child{font-size:1.3125rem}.large #rows td{font-size:1.0625rem}.large #rows .ic{width:1.5rem;height:1.5rem;margin-right:.35rem}.large #month table th,.large #month table td{font-size:.8125rem}.large #coll th,.large #coll td{padding:.4rem .3rem;font-size:.9375rem}.large.d-board #nTime{font-size:2.75rem}.large #nTime{font-size:4rem}.large.d-board #nName{font-size:1.75rem}.large #jTime{font-size:1.875rem}}
+
+/* ---------- One screen for the times, and buttons along the bottom for the rest ---------- */
+:root{--nav:calc(4.25rem + env(safe-area-inset-bottom))}
+body{min-height:var(--vh,100vh);display:flex;flex-direction:column;padding-bottom:calc(var(--nav) + .5rem);padding-top:max(.5rem,env(safe-area-inset-top))}
+main,#p-times:not([hidden]){flex:1;display:flex;flex-direction:column}
+.page>h1{font-size:1.75rem;font-weight:800;line-height:1.2;margin:.5rem 0 1rem}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;background:var(--plum);color:var(--onband);padding-bottom:env(safe-area-inset-bottom);height:var(--nav)}
+.dark #nav{border-top:1px solid var(--gold)}
+#nav button{flex:1;max-width:7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;font-weight:700;font-size:.9375rem;line-height:1.1;position:relative}
+#nav i{display:block;position:relative;width:1.75rem;height:1.75rem}#nav svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#nav [aria-current]{color:var(--goldlt)}#nav [aria-current]::before{content:"";position:absolute;top:0;left:18%;right:18%;height:.25rem;background:var(--goldlt)}
+#nav .dot i::after{content:"";position:absolute;top:-.1rem;right:-.3rem;width:.7rem;height:.7rem;border-radius:50%;background:var(--goldlt);border:2px solid var(--plum)}
+#nav :focus-visible{outline-offset:-4px;outline-color:var(--goldlt)}
+.large #nav button{font-size:.8125rem}
+
+header{margin-bottom:.4rem}header img{height:4.75rem}.dark header img{height:5.25rem;padding:.3rem .5rem}
+#p-times>section{margin:0}
+#strip,#jLine{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;text-align:left;font-weight:700;background:var(--goldlt);color:var(--ongold);padding:.5rem .75rem;line-height:1.25}
+#strip{margin-bottom:.5rem}#strip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#strip b:empty{display:none}#strip b{flex:none}
+#strip::after,#jLine::after,.row::after,summary::after{content:"";flex:none;width:.5rem;height:.5rem;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:.2rem}
+#jLine span{flex:1}#jLine b{font-weight:800;font-size:1.25rem;white-space:nowrap}
+#next>svg{height:2.75rem}
+#nBox{padding:0 1rem .8rem;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"lab lab" "name ar" "time time" "left left";column-gap:.8rem;align-items:center}
+#nLab{grid-area:lab;line-height:1.2}#nName{grid-area:name;text-align:right;font-size:1.75rem}#nAr{grid-area:ar;text-align:left;font-size:1.75rem;line-height:1.45}#nAr svg{height:1.6rem;margin:.3rem 0}#nTime{grid-area:time;font-size:3.75rem;line-height:1}#nLeft{grid-area:left;font-size:1.25rem;line-height:1.2}
+#times{flex:1;display:flex;flex-direction:column;max-height:31rem}#times table{flex:1}
+#times .bar{margin:.25rem 0 0}#times .bar h2{flex:1}#mBtn{width:auto;height:auto;flex:none;font-weight:700;border:2px solid var(--ink);padding:.3rem .7rem;margin-left:.4rem}
+#times .bar button:not(#mBtn){height:2.75rem;width:2.75rem}
+#times thead th{padding-block:0;line-height:1.2}#rows th,#rows td{padding-block:.25rem;vertical-align:middle}
+#sun{display:flex;justify-content:space-between;color:var(--goldink);font-weight:500;padding:.35rem .75rem;border-top:1px solid var(--rule);line-height:1.2;text-align:center}
+#fast{padding:.35rem}
+/* shorter phones */
+.t1 header img{height:3.75rem}.t1 header b{font-size:1.125rem}.t1 header p{line-height:1.2}
+.t1 #next>svg{height:1.9rem}.t1 #nTime{font-size:3rem}.t1 #nName,.t1 #nAr{font-size:1.5rem}.t1 #nBox{padding-bottom:.5rem}.t1 #nLeft{font-size:1.125rem}.t1 #rows th,.t1 #rows td{padding-block:.1rem}
+.t2 #next>svg{height:1.25rem}.t2 #nBox{grid-template-columns:1fr auto;grid-template-areas:"lab time" "name time" "left time";text-align:left}.t2 #nName{text-align:left}.t2 #nAr{display:none}.t2 #nTime{font-size:3.25rem}
+
+/* notices, month, donate, more */
+.back{font-weight:700;padding:.5rem 0;display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem}.back::before{content:"";width:.55rem;height:.55rem;border:solid;border-width:0 0 2.5px 2.5px;transform:rotate(45deg);margin-left:.2rem}
+.none{padding:.5rem 0;color:var(--goldink);font-weight:700}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:.75rem}summary::-webkit-details-marker{display:none}summary span{flex:1}[open]>summary::after{transform:rotate(135deg)}
+details.note summary{font-size:1.25rem;font-weight:800;line-height:1.25}details.note[open] summary{margin-bottom:.6rem}
+#coll summary::after{display:none}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;text-decoration:none;font-weight:700;font-size:1.1875rem;padding:.9rem .25rem;border-top:1px solid var(--rule);min-height:3.5rem}
+details.row{display:block}details.row::after{display:none}
+#notify{margin-bottom:1rem}#add{margin:1rem 0}.foot{text-align:center;margin-top:.75rem;font-size:1rem}
+
+/* the other designs on one screen */
+.d-board #nBox,.d-day #nBox{padding-top:.7rem}
+.d-board #nBox{grid-template-areas:"lab time" "name time" "left time";grid-template-columns:1fr auto;grid-template-rows:auto;padding-bottom:.7rem;border-bottom-width:.3rem}.d-board #nName,.d-board #nLab,.d-board #nLeft{grid-column:auto;text-align:left}.d-board #nTime{grid-area:time}
+.d-board #rows tr:not(.sun) th,.d-board #rows tr:not(.sun) td,.d-day #rows tr:not(.sun) th,.d-day #rows tr:not(.sun) td{padding-block:.2rem}
+.d-clock #next{background:var(--plum);display:grid;grid-template-columns:auto 1fr;align-items:center;padding:.6rem .75rem}.d-clock #dial{width:9.5rem;margin:0}.d-clock #dial .rim{fill:var(--gold)}
+.d-clock #nBox{display:block;padding:0 0 0 .5rem}.d-clock #nName{text-align:center}.d-clock #nTime{font-size:3rem}.t1.d-clock #dial{width:7.5rem}.t2.d-clock #dial{width:6rem}.t2.d-clock #nTime{font-size:2.5rem}.t2.d-clock #nName{text-align:center}.t2.d-clock #nBox{text-align:center}
+@media (max-width:350px){.d-clock #dial{width:7rem}#mBtn{padding-inline:.45rem}}
+.large #strip,.large #jLine{font-size:1rem}
+#strip b{margin-left:auto}
+/* larger text: the logo and the Jumu'ah line (it is in Notices too) make room for the times */
+.t3 header img,.t3 #jLine{display:none}.t3 header p{display:flex;justify-content:space-between;width:100%;gap:.5rem;align-items:baseline}.t3 header b{font-size:1rem}.t3 header span{font-size:1rem}.t3 #next>svg{display:none}.t3 #nBox{padding-top:.4rem}
