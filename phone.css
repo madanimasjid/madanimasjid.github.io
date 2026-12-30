@@ -101,12 +101,12 @@ table{width:100%;border-collapse:collapse}
 #ntStop,#adNo,#ntNo,#lkReset{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 #ntMsg{margin-bottom:.9rem}
 
-#coll summary{display:flex;align-items:center;justify-content:space-between;padding:.7rem .75rem;border-top:1px solid var(--rule,#e4d3a8);cursor:pointer;font-weight:700;list-style:none}
-#coll summary::-webkit-details-marker{display:none}
-#coll summary span::before{content:"";display:inline-block;width:.5rem;height:.5rem;border:solid var(--gold);border-width:0 3px 3px 0;transform:rotate(-45deg);margin-right:.7rem}
-#coll details[open] summary span::before{transform:rotate(45deg) translate(-2px,-2px)}
+#coll summary,#spend summary{display:flex;align-items:center;justify-content:space-between;padding:.7rem .75rem;border-top:1px solid var(--rule,#e4d3a8);cursor:pointer;font-weight:700;list-style:none}
+#coll summary::-webkit-details-marker,#spend summary::-webkit-details-marker{display:none}
+#coll summary span::before,#spend summary span::before{content:"";display:inline-block;width:.5rem;height:.5rem;border:solid var(--gold);border-width:0 3px 3px 0;transform:rotate(-45deg);margin-right:.7rem}
+#coll details[open] summary span::before,#spend details[open] summary span::before{transform:rotate(45deg) translate(-2px,-2px)}
 #coll table{width:100%;margin-bottom:.6rem;background:var(--ivory2)}#coll th,#coll td{text-align:right;padding:.4rem .75rem;font-size:1.0625rem}#coll th:first-child{text-align:left}#coll tbody th{font-weight:500}#coll td:last-child,#coll .tot th,#coll .tot td{font-weight:800}
-#coll .year{display:flex;justify-content:space-between;background:var(--plum);color:var(--onband);padding:.7rem .75rem;font-weight:800;font-size:1.25rem}#coll .split{text-align:right;padding:.4rem .75rem 0}
+#coll .year,#spend .year{display:flex;justify-content:space-between;background:var(--plum);color:var(--onband);padding:.7rem .75rem;font-weight:800;font-size:1.25rem}#coll .split{text-align:right;padding:.4rem .75rem 0}
 /* dark colours: the logo needs its light background, and the plum parts an edge */
 .dark header img{background:#fffaf0;padding:.4rem .6rem;border-radius:.6rem;height:6rem}
 .dark #ntDlg,.dark #adDlg,.dark #qDlg,.dark #lkDlg{border:2px solid var(--gold)}
@@ -197,7 +197,7 @@ header{margin-bottom:.4rem}header img{height:4.75rem}.dark header img{height:5.2
 .none{padding:.5rem 0;color:var(--goldink);font-weight:700}
 summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:.75rem}summary::-webkit-details-marker{display:none}summary span{flex:1}[open]>summary::after{transform:rotate(135deg)}
 details.note summary{font-size:1.25rem;font-weight:800;line-height:1.25}details.note[open] summary{margin-bottom:.6rem}
-#coll summary::after{display:none}
+#coll summary::after,#spend summary::after{display:none}
 .row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;text-decoration:none;font-weight:700;font-size:1.1875rem;padding:.9rem .25rem;border-top:1px solid var(--rule);min-height:3.5rem}
 details.row{display:block}details.row::after{display:none}
 #notify{margin-bottom:1rem}#add{margin:1rem 0}.foot{text-align:center;margin-top:.75rem;font-size:1rem}
@@ -225,3 +225,8 @@ details.row{display:block}details.row::after{display:none}
 
 /* swiping between the sections */
 body{touch-action:pan-y pinch-zoom}html{overflow-x:hidden}
+
+/* where the money is spent */
+#spend .sub{color:var(--gold);font-weight:700;margin-bottom:.4rem}#spend .ln{display:flex;justify-content:space-between;gap:1rem;overflow-wrap:anywhere}#spend .ln b{font-weight:800;flex:none}
+#spend .it{padding:.35rem 0 .5rem}#spend .it i{display:block;height:.45rem;background:var(--ivory2);margin-top:.2rem}#spend .it i b{display:block;height:100%;background:var(--gold)}
+#spend .year{margin-top:.4rem}#spend h3{font-size:1.125rem;font-weight:800;margin:.9rem 0 .3rem}#spend details .ln{background:var(--ivory2);padding:.4rem .75rem;font-size:1.0625rem}#spend details .ln:last-child{margin-bottom:.6rem}

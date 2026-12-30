@@ -139,7 +139,7 @@ function draw() {
   /* donations */
   $('gChar').hidden = !C.charity; put('gChar', C.charity ? 'Registered charity ' + C.charity : ''); $('char').hidden = !C.charity; put('char', C.charity ? 'Madina Education Trust, registered charity ' + C.charity : '');
   const Z = C.ap, ap1 = ph('appeal bar') && Z.on, give = C.giveUrl && ph('donate button'), m$ = v => '£' + Math.round(v).toLocaleString('en-GB');
-  $('give').hidden = !give && !ap1; $('n-give').hidden = !give && !ap1 && !C.col.phone; put('gHead', give || ap1 ? 'Donate' : 'Collections'); $('gLink').hidden = !give; if (give) $('gLink').href = C.giveUrl;
+  $('give').hidden = !give && !ap1; $('n-give').hidden = !give && !ap1 && !C.col.phone && !C.sp.phone; put('gHead', give || ap1 ? 'Donate' : C.col.phone ? 'Collections' : 'Spending'); $('gLink').hidden = !give; if (give) $('gLink').href = C.giveUrl;
   put('appeal', ap1 ? JSON.stringify(Z) : '', () => { const a = $('appeal'); a.textContent = ''; if (!ap1) return; a.append(el('h2', '', Z.name || 'Appeal')); if (Z.pic) { const m = el('img'); m.referrerPolicy = 'no-referrer'; m.alt = ''; m.onerror = () => m.remove(); m.src = Z.pic; a.append(m); } if (Z.text) a.append(el('p', '', Z.text));
     if (Z.goal) { const i = el('i'), b = el('b'); b.style.width = Math.min(100, Z.got / Z.goal * 100) + '%'; i.append(b); a.append(el('p', '', `${m$(Z.got)} raised of ${m$(Z.goal)}`), i); }
     if (Z.own) { const l = el('a', 'wide', 'Donate to this appeal'); l.href = Z.url; l.target = '_blank'; l.rel = 'noopener'; a.append(l); } });
@@ -148,7 +148,7 @@ function draw() {
   const raw = l => String(((D.Phone || []).find(x => norm(x.setting) === l) || {}).value || '').trim(), hd = (D.Reminders || []).find(x => /donat/i.test(x.type || '') && on(x) && (x.arabic || x.english));
   $('gHad').hidden = !hd || !(give || ap1); if (hd) { put('gAr', hd.arabic || ''); put('gEn', hd.english || ''); put('gRef', hd.reference || ''); }
   const pp = give && /paypal/i.test(C.giveUrl); $('gHow').hidden = !pp; put('gHow', pp ? 'You can give once, or set it up for every month once you open the link.' : '');
-  const use = raw('where your money goes').split(/\n|;/).map(x => x.trim()).filter(Boolean); $('gUse').hidden = !use.length || $('give').hidden; put('gList', JSON.stringify(use), () => $('gList').replaceChildren(...use.map(x => el('li', '', x))));
+  const use = raw('where your money goes').split(/\n|;/).map(x => x.trim()).filter(Boolean); $('gUse').hidden = C.sp.phone || !use.length || $('give').hidden; put('gList', JSON.stringify(use), () => $('gList').replaceChildren(...use.map(x => el('li', '', x))));
 
   /* Jumu'ah collections: months to tap open, newest first */
   const Q = C.col; $('coll').hidden = !Q.phone;
@@ -158,6 +158,15 @@ function draw() {
       d.open = !i; h.append(el('span', '', m.name), el('b', '', tot(m.c))); const top = el('tr'); ['Week', 'Cash', 'Card', 'Total'].forEach(x => { const c = el('th', '', x); c.scope = 'col'; top.append(c); }); const hd = el('thead'), bd = el('tbody'); hd.append(top);
       bd.append(...m.weeks.map(w => row(w.name.replace('Friday ', '').replace(/(\d+ \w{3})\w*/, '$1'), w.c)), row('Total', m.c, 'tot')); t.append(hd, bd); d.append(h, t); s.append(d); });
     const y = el('p', 'year'); y.append(el('span', '', Q.year + ' total'), el('b', '', tot(Q.c))); s.append(y, el('p', 'split', `Cash ${P.pounds(Q.c[0])}, card ${P.pounds(Q.c[1])}`)); });
+
+  /* where the money is spent: the year so far, largest first, then each month to tap open. Once there are figures they take the place of the plain list */
+  const W = C.sp; $('spend').hidden = !W.phone;
+  put('spend', W.phone ? JSON.stringify([W.title, W.year, W.months, W.rows]) : '', () => { const s = $('spend'); s.textContent = ''; if (!W.phone) return; const one = W.months.length < 2;
+    const line = (n, v) => { const p = el('p', 'ln'); p.append(el('span', '', n), el('b', '', P.pounds(v))); return p; };
+    s.append(el('h2', '', W.title), el('p', 'sub', one ? W.months[0].name + ' ' + W.year : W.year + ' so far'));
+    W.rows.forEach(x => { const d = el('div', 'it'), i = el('i'), b = el('b'); b.style.width = Math.max(1, Math.min(100, x.v / W.rows[0].v * 100)) + '%'; i.append(b); d.append(line(x.name, x.v), i); s.append(d); });
+    const y = el('p', 'year'); y.append(el('span', '', (one ? W.months[0].name : W.year) + ' total'), el('b', '', P.pounds(W.t))); s.append(y);
+    if (!one) { s.append(el('h3', '', 'Month by month')); W.months.slice().reverse().forEach(m => { const d = el('details'), h = el('summary'); h.append(el('span', '', m.name), el('b', '', P.pounds(m.t))); d.append(h, ...m.rows.map(x => line(x.name, x.v))); s.append(d); }); } });
 
   /* every dua in the sheet, each a line to tap open: the Reminders tab, then what is read after Namaz. The same dua is not listed twice */
   const seenD = new Set(), dl = (rows, t) => (rows || []).filter(x => (x.arabic || x.english) && on(x)).map(x => { const n = t(x).trim(); return [/^dua$/i.test(n) && x.reference ? 'Dua, ' + x.reference : n || 'Dua', x.arabic || '', x.english || '', x.reference || '']; }).filter(x => { const k = norm(x[1] || x[2]).replace(/[^\p{L}]/gu, ''); if (seenD.has(k)) return false; seenD.add(k); return true; });

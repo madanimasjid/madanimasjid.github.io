@@ -63,7 +63,7 @@ function setTT(rows) {
 }
 
 /* ---------- Google Sheet ---------- */
-const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Appeal:'setting', Collections:'friday', Eid:'eid', Timetable:'all', 'Logo and backgrounds':'background'};
+const TABS = {Announcements:'title', Settings:'setting', Screens:'screen', 'Flash messages':'flash message', 'Jamaat changes':'from', Slides:'title', Messages:'message', Options:'setting', Reminders:'type', 'After jamaat':'dua', '99 names':'name', Janazah:'name', Jumuah:'date', Appeal:'setting', Collections:'friday', Spending:'month', Eid:'eid', Timetable:'all', 'Logo and backgrounds':'background'};
 if (window.PHONE) TABS.Phone = 'setting';       // only the phone page reads the Phone tab
 const link = Q.get('sheet') || window.SHEET || '', sheet = (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1];
 const SK = 'mm-' + sheet;
@@ -77,7 +77,7 @@ function fold() {
   if (!D.Announcements) return;
   const sl = [], ms = [], fl = [], full = /full|slide|poster/, box = /box/, bar = /bar/;
   for (const x of D.Announcements) {
-    const w = norm(x['where it shows']), title = (x.title || '').trim(), text = (x.details || '').trim(), kind = (w.match(/collection this year|collection|reminder|appeal|main page|99/) || [''])[0], slide = !kind && (full.test(w) || !(box.test(w) || bar.test(w)));
+    const w = norm(x['where it shows']), title = (x.title || '').trim(), text = (x.details || '').trim(), kind = (w.match(/collection this year|collection|spending|reminder|appeal|main page|99/) || [''])[0], slide = !kind && (full.test(w) || !(box.test(w) || bar.test(w)));
     if (kind) sl.push({...x, title:'', type:kind === '99' ? '99 names' : kind, announcement:''}); else if (slide) sl.push({...x, type:'', announcement:text});
     if (box.test(w)) ms.push({...x, message:title || text, 'small text':title ? text : '', also:slide});
     if (bar.test(w)) fl.push({...x, 'flash message':[title, text].filter(Boolean).join(/[.:!?]$/.test(title) ? ' ' : ': ').replace(/\s+/g, ' ')});
@@ -144,6 +144,19 @@ function collections() {
   return {year, months, c:sum(months), title:S['slide title'] || "Jumu'ah collection", s:Math.min(300, Math.max(5, parseFloat(S.seconds) || 20)), m:!!last && !off('month on the tv'), y:!!last && !off('year on the tv'), phone:!!last && !off('on the phone page')};
 }
 
+/* ---------- Where the money is spent ---------- */
+/* the Spending tab: a month, what it was for and the amount. Lines with the same name are added together; the year shown is the latest one with an amount */
+function spending() {
+  const S = {}; for (const r of D.Spending || []) if (r.switch) S[norm(r.switch)] = r.value;
+  const off = l => norm(S[l]) === 'off', r2 = v => Math.round(v * 100) / 100;
+  const mon = v => { const k = date(v); if (k) return k.slice(0, 7); const m = norm(v).match(/^([a-z]{3})[a-z]*[ ,.-]*(\d{4})$/), i = m ? MONTHS.findIndex(x => norm(x).startsWith(m[1])) : -1; return i < 0 ? '' : m[2] + '-' + pad(i + 1); };
+  const all = (D.Spending || []).map(r => ({k:mon(r.month), n:String(r['spent on'] || '').trim().replace(/\s+/g, ' '), v:parseFloat(String(r.amount || r['amount (£)'] || '').replace(/[^\d.-]/g, ''))})).filter(r => r.k && r.n && r.v);
+  const add = L => { const M = new Map(); for (const x of L) { const k = norm(x.n), o = M.get(k) || {name:x.n, v:0}; o.v = r2(o.v + x.v); M.set(k, o); } return [...M.values()].filter(x => x.v).sort((a, b) => b.v - a.v); }, tot = L => r2(L.reduce((t, x) => t + x.v, 0));
+  const last = all.reduce((m, x) => x.k > m ? x.k : m, ''), year = last.slice(0, 4), Y = all.filter(x => x.k.slice(0, 4) === year), rows = add(Y);
+  const months = [...new Set(Y.map(x => x.k))].sort().map(k => { const L = add(Y.filter(x => x.k === k)); return {name:MONTHS[+k.slice(5) - 1], rows:L, t:tot(L)}; });
+  return {year, rows, months, t:tot(rows), title:S.title || 'Where the money is spent', s:Math.min(300, Math.max(5, parseFloat(S.seconds) || 20)), tv:!!rows.length && !off('on the tv'), phone:!!rows.length && !off('on the phone page')};
+}
+
 function conf() {
   const S = {}; for (const r of [...D.Settings || [], ...D.Options || []]) S[norm(r.setting)] = r.value;
   const num = (l, def, lo, hi) => { const v = parseFloat(S[l]); return S[l] && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
@@ -159,7 +172,7 @@ function conf() {
   ap.on = D.Appeal ? norm(A['show the appeal']) === 'on' && !!(ap.name || ap.goal) : norm(S['appeal bar']) !== 'off' && ap.goal > 0; ap.box = ap.box && ap.goal > 0;
   const col = collections();
   return {
-    col, only, onlyClock: norm(S['clock on announcement screens']) !== 'off',
+    col, sp:spending(), only, onlyClock: norm(S['clock on announcement screens']) !== 'off',
     design: only ? 'arches' : (Object.entries({board:'board', next:'next', rolling:'rolling', mihrab:'mihrab', sun:'sunpath', round:'dial', day:'daynight'}).find(([k]) => des.startsWith(k)) || [, 'arches'])[1],
     turn: ((t) => /left/.test(t) ? -1 : /right/.test(t) ? 1 : 0)(norm(Q.get('turn') || scr['turn the picture'])),
     mode: show.startsWith('message') ? 'message' : show.includes('message') ? 'both' : 'times',
@@ -220,8 +233,8 @@ function loaded(u) {
 /* a slide has words, a picture or both; a picture that will not load is left out */
 function slides(k, C, order) {
   return (D.Slides || []).filter(x => on(x) && !(window.PHONE && /^(no|n|off)$/.test(norm(x['on phone']))) && mine(x) && within(span(x.from, x.until), k)).map(x => {
-    const y = norm(x.type), kind = /^remind/.test(y) ? 'rem' : /^appeal/.test(y) ? 'ap' : /^collection/.test(y) ? /year/.test(y) ? 'coly' : 'colm' : /^99|^name/.test(y) ? 'name' : /^main|^prayer/.test(y) ? 'main' : '', secs = parseFloat(x.seconds), lim = d => Math.min(kind === 'main' ? 3600 : 300, Math.max(3, secs || d)), tm = !/^(no|off|false|n)$/.test(norm(x['prayer times']));
-    if (kind) return order ? {kind, s:lim(kind === 'main' ? C.gap : kind === 'ap' ? C.ap.s : /^col/.test(kind) ? C.col.s : C.remSecs), tm} : {};
+    const y = norm(x.type), kind = /^remind/.test(y) ? 'rem' : /^appeal/.test(y) ? 'ap' : /^collection/.test(y) ? /year/.test(y) ? 'coly' : 'colm' : /^spend/.test(y) ? 'sp' : /^99|^name/.test(y) ? 'name' : /^main|^prayer/.test(y) ? 'main' : '', secs = parseFloat(x.seconds), lim = d => Math.min(kind === 'main' ? 3600 : 300, Math.max(3, secs || d)), tm = !/^(no|off|false|n)$/.test(norm(x['prayer times']));
+    if (kind) return order ? {kind, s:lim(kind === 'main' ? C.gap : kind === 'ap' ? C.ap.s : /^col/.test(kind) ? C.col.s : kind === 'sp' ? C.sp.s : C.remSecs), tm} : {};
     const u = picUrl(x['picture link']);
     return {u:u && loaded(u) ? u : '', h:x.title || '', t:x.announcement || '', s:lim(C.slide), tm}; }).filter(x => x.kind || x.u || x.h || x.t);
 }
@@ -360,7 +373,7 @@ function drawCollection(box, d) {
   box.textContent = ''; $('sBody').className = 'ap coll'; const w = el('div', 'colBox'), h = el('h2', '', d.title), t = el('table');
   h.append(el('span', '', d.sub)); const row = (n, a, tag, cls) => { const r = el('tr', cls); r.append(el(tag, '', n)); a.forEach(x => r.append(el(tag, '', x))); t.append(r); };
   const three = c => [pounds(c[0]), pounds(c[1]), pounds(Math.round((c[0] + c[1]) * 100) / 100)];
-  row(d.head, ['Cash', 'Card', 'Total'], 'th'); d.rows.forEach(r => row(r.name, three(r.c), 'td')); row(d.end, three(d.c), 'td', 'tot');
+  row(d.head, d.heads || ['Cash', 'Card', 'Total'], 'th'); d.rows.forEach(r => row(r.name, r.v || three(r.c), 'td')); row(d.end, d.v || three(d.c), 'td', 'tot');
   w.append(h, t); box.append(w); let z = 84; do { w.style.fontSize = z + 'px'; z -= 2; } while (z > 22 && (w.scrollHeight > w.clientHeight || t.scrollWidth > w.clientWidth));
 }
 
@@ -479,18 +492,21 @@ function draw() {
   if (inf.length && N.getDay() === 5 && key(JF) === key(N)) own.push(...inf.map(x => ({u:'', h:x.h, t:x.t + (x.s ? '\n' + x.s : ''), s:C.slide, tm:true})));
   const appeal = C.ap.on ? {ap:C.ap, u:C.ap.pic && loaded(C.ap.pic) ? C.ap.pic : '', h:'', t:'', s:C.ap.s, tm:true} : null; if (appeal) own.push(appeal);
   const CO = C.col, lastM = CO.months[CO.months.length - 1], colm = CO.m ? {col:{title:CO.title, sub:lastM.name + ' ' + CO.year, head:'Week', rows:lastM.weeks, end:lastM.name + ' total', c:lastM.c}, k:'colm', u:'', h:'', t:'', s:CO.s, tm:true} : null,
-    coly = CO.y ? {col:{title:CO.title, sub:CO.year + ' so far', head:'Month', rows:CO.months, end:CO.year + ' total', c:CO.c}, k:'coly', u:'', h:'', t:'', s:CO.s, tm:CO.months.length < 6} : null, cols2 = [colm, coly].filter(Boolean); own.push(...cols2);
+    coly = CO.y ? {col:{title:CO.title, sub:CO.year + ' so far', head:'Month', rows:CO.months, end:CO.year + ' total', c:CO.c}, k:'coly', u:'', h:'', t:'', s:CO.s, tm:CO.months.length < 6} : null, SP = C.sp, spM = SP.months[SP.months.length - 1], spOne = SP.months.length < 2, spL = SP.rows.length > 8 ? [...SP.rows.slice(0, 7), {name:'Everything else', v:Math.round(SP.rows.slice(7).reduce((t, x) => t + x.v, 0) * 100) / 100, rest:SP.rows.slice(7).map(x => x.name)}] : SP.rows,
+    spIn = x => { const L = x.rest || [x.name]; return Math.round(spM.rows.filter(r => L.some(n => norm(n) === norm(r.name))).reduce((t, r) => t + r.v, 0) * 100) / 100; },      // the latest month beside the year so far; one column while there is only one month
+    sp = SP.tv ? {col:{title:SP.title, sub:spOne ? spM.name + ' ' + SP.year : SP.year + ' so far', head:'Spent on', heads:spOne ? ['Amount'] : [spM.name, 'This year'], rows:spL.map(x => ({name:x.name, v:(spOne ? [x.v] : [spIn(x), x.v]).map(v => v ? pounds(v) : '–')})), end:'Total', v:(spOne ? [SP.t] : [spM.t, SP.t]).map(pounds)}, k:'sp', u:'', h:'', t:'', s:SP.s, tm:spL.length < 6} : null,
+    cols2 = [colm, coly, sp].filter(Boolean); own.push(...cols2);
   const eidS = eid.map(x => ({u:'', h:x.name, a:EIDAR, t:[x.when, ...x.times].join('\n'), ref:x.note, s:Math.max(15, C.slide), tm:true})); own.push(...eidS);
   let seq = lib.length ? lib.flatMap((x, i) => own.length ? [x, own[i % own.length]] : [x]) : own;
   /* his own running order: used as soon as one row in Slides is a Reminder, 99 names or Main page */
   let run = slides(key(N), C, true); if (run.some(x => x.kind)) {
-    const turn = {ap:appeal ? [appeal] : [], colm:colm ? [colm] : [], coly:coly ? [coly] : [], rem:recs.map(x => ({u:'', ...x, ref:x.s})), name:NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', name:1}))}; run = run.filter(x => !turn[x.kind] || turn[x.kind].length);
+    const turn = {ap:appeal ? [appeal] : [], colm:colm ? [colm] : [], coly:coly ? [coly] : [], sp:sp ? [sp] : [], rem:recs.map(x => ({u:'', ...x, ref:x.s})), name:NM.map(x => ({u:'', a:x.a, h:x.t, t:x.s, ref:'99 Names of Allah', name:1}))}; run = run.filter(x => !turn[x.kind] || turn[x.kind].length);
     run.push(...own.slice(own0.length).filter(x => !(x.ap || x.k) || !run.some(y => y.kind === (x.k || 'ap'))));
     if (!run.some(x => x.kind === 'main')) run.unshift({kind:'main', s:C.gap});
     if (jz.length) run = run.flatMap((x, i) => x.kind === 'main' ? [x, ...jz.map(janSlide)] : [x]);
     /* each time round, the reminders carry on from where they had got to */
     const T = run.reduce((t, x) => t + x.s, 0), round = Math.floor(N / 1000 / T), at0 = {};
-    run = run.map(x => { const L = turn[x.kind]; if (!L) return x; const each = run.filter(y => y.kind === x.kind).length, i = at0[x.kind] = (at0[x.kind] || 0) + 1; return {...L[(round * each + i - 1) % L.length], s:x.s, tm:x.tm && (/^(ap|col)/.test(x.kind) ? L[0].tm : C.remTimes)}; });
+    run = run.map(x => { const L = turn[x.kind]; if (!L) return x; const each = run.filter(y => y.kind === x.kind).length, i = at0[x.kind] = (at0[x.kind] || 0) + 1; return {...L[(round * each + i - 1) % L.length], s:x.s, tm:x.tm && (/^(ap|col|sp)/.test(x.kind) ? L[0].tm : C.remTimes)}; });
   } else run = null;
   if (jz.length) { const J = jz.map(janSlide); seq = seq.length ? seq.flatMap((x, i) => i % 2 ? [x] : [J[i / 2 % J.length], x]) : J; }
   /* overnight: from after Isha until just before Fajr */
