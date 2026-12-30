@@ -95,10 +95,10 @@ table{width:100%;border-collapse:collapse}
 #ntPick input{width:1.5rem;height:1.5rem;accent-color:var(--plum);flex:none}
 #ntBtn{margin-top:.75rem}
 #ntBtn:disabled{opacity:.6}
-#ntDlg,#qDlg,#lkDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--ink);padding:1.375rem 1.25rem}
-#ntDlg::backdrop,#qDlg::backdrop,#lkDlg::backdrop{background:#2f0a28b3}
+#ntDlg,#qDlg,#adDlg,#lkDlg{margin:auto;width:min(26rem,calc(100% - 2rem));border:0;background:var(--ivory);color:var(--ink);padding:1.375rem 1.25rem}
+#ntDlg::backdrop,#adDlg::backdrop,#qDlg::backdrop,#lkDlg::backdrop{background:#2f0a28b3}
 #ntDone{background:var(--plum);color:var(--onband)}
-#ntStop,#ntNo,#lkReset{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+#ntStop,#adNo,#ntNo,#lkReset{display:block;margin:.5rem auto 0;padding:.7rem 1rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 #ntMsg{margin-bottom:.9rem}
 
 #coll summary{display:flex;align-items:center;justify-content:space-between;padding:.7rem .75rem;border-top:1px solid var(--rule,#e4d3a8);cursor:pointer;font-weight:700;list-style:none}
@@ -109,7 +109,7 @@ table{width:100%;border-collapse:collapse}
 #coll .year{display:flex;justify-content:space-between;background:var(--plum);color:var(--onband);padding:.7rem .75rem;font-weight:800;font-size:1.25rem}#coll .split{text-align:right;padding:.4rem .75rem 0}
 /* dark colours: the logo needs its light background, and the plum parts an edge */
 .dark header img{background:#fffaf0;padding:.4rem .6rem;border-radius:.6rem;height:6rem}
-.dark #ntDlg,.dark #qDlg,.dark #lkDlg{border:2px solid var(--gold)}
+.dark #ntDlg,.dark #adDlg,.dark #qDlg,.dark #lkDlg{border:2px solid var(--gold)}
 #gChar{text-align:center;font-size:1rem;margin-top:.5rem}
 #qDlg{text-align:center}#qDial{display:block;width:min(17rem,72vw,44vh);margin:.75rem auto}
 #qDial circle{fill:var(--ivory2);stroke:var(--gold);stroke-width:2}#qDial .tick{stroke:var(--ink);stroke-width:1.2;opacity:.55}#qDial text{fill:var(--ink);font:800 17px "Alegreya Sans",sans-serif;text-anchor:middle}#qDial .north{fill:var(--goldink)}
@@ -213,3 +213,6 @@ details.row{display:block}details.row::after{display:none}
 #strip b{margin-left:auto}
 /* larger text: the logo and the Jumu'ah line (it is in Notices too) make room for the times */
 .t3 header img,.t3 #jLine{display:none}.t3 header p{display:flex;justify-content:space-between;width:100%;gap:.5rem;align-items:baseline}.t3 header b{font-size:1rem}.t3 header span{font-size:1rem}.t3 #next>svg{display:none}.t3 #nBox{padding-top:.4rem}
+/* saving it on the home screen */
+#adDlg p{margin:.5rem 0 .75rem}#adDlg ol{list-style:none;counter-reset:n;margin-bottom:1.25rem}#adDlg li{counter-increment:n;display:flex;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--rule);font-weight:700}#adDlg li::before{content:counter(n);flex:none;width:1.75rem;height:1.75rem;line-height:1.75rem;text-align:center;border-radius:50%;background:var(--plum);color:var(--onband)}
+#adDlg li svg{width:1.5rem;height:1.5rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.3rem}#adDone{background:var(--plum);color:var(--onband)}

@@ -120,7 +120,8 @@ function draw() {
 
   /* one line at the top of the times: what matters most today. It opens the notices */
   const lines = [...top.map(x => x[0]), ...fl], all = JSON.stringify([top, fl, news]); let seenN = ''; try { seenN = localStorage.getItem('mm-seen') || ''; } catch (e) {}
-  strip = lines.length ? 'notices' : asks ? 'more' : ''; $('strip').hidden = !strip; put('strip', JSON.stringify([lines, asks]), () => { $('strip').firstChild.textContent = lines[0] || 'Get Namaz and Jamaat notifications'; $('strip').lastChild.textContent = lines.length > 1 ? `+${lines.length - 1}` : ''; });
+  const can = !home && ph('save as an app') && (apple || /Android/i.test(navigator.userAgent)); $('adOpen').hidden = !can;
+  strip = lines.length ? 'notices' : can && !noApp ? 'app' : asks ? 'more' : ''; $('strip').hidden = !strip; put('strip', JSON.stringify([lines, strip]), () => { $('strip').firstChild.textContent = lines[0] || (strip === 'app') && 'Save this as an app on your phone' || 'Get Namaz and Jamaat notifications'; $('strip').lastChild.textContent = lines.length > 1 ? `+${lines.length - 1}` : ''; });
   if (page === 'notices' && seenN !== all) { try { localStorage.setItem('mm-seen', all); } catch (e) {} seenN = all; }
   $('n-notices').classList.toggle('dot', !!(top.length + fl.length + news.length) && seenN !== all);
 
@@ -143,12 +144,13 @@ function draw() {
 
   /* one hadith, dua or ayah a day, in the order of the Reminders tab */
   const ram = C.ram && within(C.ram, key(N)), recs = !ph('dua or hadith of the day') ? [] : (D.Reminders || []).filter(x => (x.arabic || x.english) && !/a(d|t)han/i.test(x.type || '') && on(x) && (!norm(x.when).startsWith('ramadan') || ram)), x = recs[Math.floor(Date.UTC(N.getFullYear(), N.getMonth(), N.getDate()) / 864e5) % recs.length];
-  $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
+  $('dua').hidden = !x; if (x) { put('dType', !x.type ? 'Reminder for today' : /\s/.test(x.type.trim()) ? 'Today: ' + x.type : x.type + ' for today'); put('dAr', x.arabic || ''); put('dEn', x.english || ''); put('dRef', x.reference || ''); }
   if (page !== 'times' && $('n-' + (page === 'month' ? 'times' : page)).hidden) go('times'); else fit();
 }
 
 /* ---------- Notifications (OneSignal). Nothing from OneSignal loads until someone asks for them. ---------- */
 const NK = 'mm-notify', KINDS = ['begins', 'jamaat', 'news', 'janazah'], old = () => { try { return JSON.parse(localStorage.getItem(NK)); } catch (e) { return null; } }, save = v => { try { v ? localStorage.setItem(NK, JSON.stringify(v)) : localStorage.removeItem(NK); } catch (e) {} };
+let noApp = false; try { noApp = !!localStorage.getItem('mm-add-no'); } catch (e) {}
 let mine = old(), busyN = false, say = '', sdk, declined = false; try { declined = !!localStorage.getItem('mm-nt-no'); } catch (e) {}
 $('ntNo').addEventListener('click', () => { declined = true; try { localStorage.setItem('mm-nt-no', '1'); } catch (e) {} go('times'); });
 const offered = k => ph({begins:'notify when namaz begins', jamaat:'notify before jamaat', news:'notify new announcements', janazah:'notify janazah'}[k]);
@@ -255,9 +257,11 @@ $('share').addEventListener('click', async () => { const url = new URL('phone.ht
 
 /* adding it to the home screen */
 const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let ask;
-if (!app && ios) { $('add').hidden = false; $('addTxt').textContent = 'To keep this on your phone like an app, tap the Share button in Safari\'s bar, then Add to Home Screen.'; }
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (app) return; ask = e; $('add').hidden = $('addBtn').hidden = false; $('addTxt').textContent = 'Keep the prayer times on your phone like an app.'; });
-$('addBtn').addEventListener('click', () => { if (ask) { ask.prompt(); ask = null; $('add').hidden = true; } });
+/* Android can put it on the home screen in one tap; an iPhone, or a browser that does not offer that, gets the steps */
+const adDlg = $('adDlg'), adStop = () => { noApp = true; try { localStorage.setItem('mm-add-no', '1'); } catch (e) {} draw(); };
+function saveApp() { if (ask) { const a = ask; ask = null; a.prompt(); Promise.resolve(a.userChoice).then(adStop).catch(() => {}); return; } $('adIos').hidden = !apple; $('adAnd').hidden = apple; adDlg.showModal(); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!app) { ask = e; draw(); } }); addEventListener('appinstalled', adStop);
+$('adOpen').addEventListener('click', saveApp); $('adDone').addEventListener('click', () => { adDlg.close(); adStop(); }); $('adNo').addEventListener('click', () => { adDlg.close(); adStop(); }); adDlg.addEventListener('click', e => { if (e.target === adDlg) adDlg.close(); });
 
 /* private visit count (GoatCounter, no cookies): opened in the browser or from the home screen icon, saved, shared */
 if (window.COUNT && location.protocol === 'https:' && location.hostname.endsWith('github.io')) {
@@ -268,7 +272,7 @@ if (window.COUNT && location.protocol === 'https:' && location.hostname.endsWith
 }
 
 for (const b of $('nav').children) if (b.dataset.p !== 'qibla') b.addEventListener('click', () => go(b.dataset.p));
-$('strip').addEventListener('click', () => go(strip)); $('jLine').addEventListener('click', () => go('notices'));
+$('strip').addEventListener('click', () => strip === 'app' ? saveApp() : go(strip)); $('jLine').addEventListener('click', () => go('notices'));
 show(); P.draw = draw; draw(); P.pull();
 setInterval(() => { if (!document.hidden) try { draw(); } catch (e) { console.error(e); } }, 1000);
 setInterval(() => { if (!document.hidden) P.pull(); }, 120000);
