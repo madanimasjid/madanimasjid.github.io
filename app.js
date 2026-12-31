@@ -75,14 +75,15 @@ const old = tab => D.Announcements && /^(Messages|Slides|Flash messages)$/.test(
 function fold() {
   if (old('Options')) delete D.Options;
   if (!D.Announcements) return;
-  const sl = [], ms = [], fl = [], full = /full|slide|poster/, box = /box/, bar = /bar/;
+  const sl = [], ms = [], fl = [], ur = [], full = /full|slide|poster|urgent/, box = /box/, bar = /bar|urgent/;      // Urgent: a slide and the gold bar on the TVs, and a bar on every page of the phones
   for (const x of D.Announcements) {
     const w = norm(x['where it shows']), title = (x.title || '').trim(), text = (x.details || '').trim(), kind = (w.match(/collection this year|collection|spending|reminder|appeal|main page|99/) || [''])[0], slide = !kind && (full.test(w) || !(box.test(w) || bar.test(w)));
+    if (window.PHONE && /urgent/.test(w)) { ur.push({...x, title:title || text, details:title ? text : ''}); continue; }
     if (kind) sl.push({...x, title:'', type:kind === '99' ? '99 names' : kind, announcement:''}); else if (slide) sl.push({...x, type:'', announcement:text});
     if (box.test(w)) ms.push({...x, message:title || text, 'small text':title ? text : '', also:slide});
     if (bar.test(w)) fl.push({...x, 'flash message':[title, text].filter(Boolean).join(/[.:!?]$/.test(title) ? ' ' : ': ').replace(/\s+/g, ' ')});
   }
-  D.Slides = sl; D.Messages = ms; D['Flash messages'] = fl;
+  D.Slides = sl; D.Messages = ms; D.Urgent = ur; D['Flash messages'] = fl;
 }
 fold(); setTT(D.Timetable);
 

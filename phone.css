@@ -233,3 +233,10 @@ body{touch-action:pan-y pinch-zoom}html{overflow-x:hidden}
 #coll details .year,#spend details .year,#coll details .it .ln,#spend details .it .ln{background:none;padding:0;margin:0;font-size:1.125rem}#coll details .it,#spend details .it{padding:.35rem .75rem .5rem}#coll details .year,#spend details .year{background:var(--plum);padding:.7rem .75rem;margin:.4rem 0 .6rem;font-size:1.25rem}#coll .all,#spend .all{border-bottom:1px solid var(--rule,#e4d3a8)}#coll .all summary,#spend .all summary{font-weight:800}
 /* year picker beside the title */
 .yr{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.4rem}.yr h2{margin:0;min-width:0}.yr select{flex:none;font:inherit;font-weight:700;color:var(--ink);background-color:var(--ivory);border:2px solid var(--gold);border-radius:0;padding:.35rem .5rem;min-height:2.75rem}.yr select option{color:#222;background:#fff}
+
+/* the bar on every page, for a Janazah or something urgent. It stays at the top while the page is scrolled */
+#alert{position:sticky;top:0;z-index:4;flex:none;display:flex;align-items:center;gap:.75rem;text-align:left;width:calc(100% + 2rem);margin:calc(-1*max(.5rem,env(safe-area-inset-top))) -1rem .6rem;padding:calc(.55rem + env(safe-area-inset-top)) 1rem .55rem;background:var(--goldlt);color:var(--ongold);border-bottom:.25rem solid var(--gold);line-height:1.25}
+#alert[hidden],#qAl[hidden]{display:none}#alert>span{flex:1;min-width:0;overflow-wrap:anywhere}#alert b,#alert span span{display:block}#alert b{font-weight:800;font-size:1.1875rem}#alert span span{font-size:1rem}#alert i{font-style:normal;font-weight:800}#alert i:empty{display:none}
+#alert::after{content:"";flex:none;width:.55rem;height:.55rem;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:.2rem}
+#qAl{display:block;width:100%;background:var(--goldlt);color:var(--ongold);font-weight:800;padding:.6rem .75rem;margin-bottom:.6rem;overflow-wrap:anywhere}
+@media (max-width:430px){.large #alert{width:calc(100% + 1.2rem);margin-left:-.6rem;margin-right:-.6rem}}

@@ -39,7 +39,7 @@ $('duOpen').addEventListener('click', () => go('duas')); $('duBack').addEventLis
 /* the times fit on one screen: on a shorter phone the parts at the top get smaller first, then everything a little */
 function fit() {
   const R = document.documentElement, T = $('p-times'); if (page !== 'times') { R.classList.remove('t1', 't2', 't3'); return; }
-  const k = JSON.stringify([innerWidth, innerHeight, R.className.replace(/ ?t[123]\b/g, ''), R.style.fontSize, ready, ...['strip', 'jLine', 'fast', 'sun'].map(i => $(i).hidden + $(i).textContent), $('rows').textContent.length, $('nName').textContent, $('nLeft').textContent.length > 0, $('logo').naturalWidth]); if (k === fitted) return; fitted = k;
+  const k = JSON.stringify([innerWidth, innerHeight, R.className.replace(/ ?t[123]\b/g, ''), R.style.fontSize, ready, ...['alert', 'strip', 'jLine', 'fast', 'sun'].map(i => $(i).hidden + $(i).textContent), $('rows').textContent.length, $('nName').textContent, $('nLeft').textContent.length > 0, $('logo').naturalWidth]); if (k === fitted) return; fitted = k;
   const over = () => R.scrollHeight > innerHeight + 1; R.style.setProperty('--vh', innerHeight + 'px'); T.style.zoom = ''; R.classList.remove('t1', 't2', 't3');
   if (over()) R.classList.add('t1'); if (over()) R.classList.add('t2');
   if (R.classList.contains('large')) { if (over()) R.classList.add('t3'); } else for (let z = .96; over() && z > .75; z -= .04) T.style.zoom = z.toFixed(2);
@@ -127,17 +127,22 @@ function draw() {
 
   /* Janazah and changed times, then announcements and posters */
   const note = (h, t, u) => { const n = el('article', 'note'); if (u) { const i = el('img'); i.src = u; i.alt = h || 'Poster'; i.referrerPolicy = 'no-referrer'; n.append(i); } if (h) n.append(el('h3', '', h)); if (t) n.append(el('p', '', t)); return n; };
-  const top = [...P.eidNow(N, f).map(x => [x.name, [x.when, ...x.times, x.note].filter(Boolean).join('\n')]), ...(ph('janazah notices') ? P.janazah(N, C, f).map(x => ['Janazah: ' + x.name, [x.when, x.place, x.note].filter(Boolean).join('\n')]) : []),
+  const ur = (D.Urgent || []).filter(x => here(x) && x.title && P.mine(x) && within(span(x.from, x.until), key(N))).map(x => [x.title, x.details, P.picUrl(x['picture link'])]);
+  const jan = ph('janazah notices') ? P.janazah(N, C, f).map(x => ['Janazah: ' + x.name, [x.when, x.place, x.note].filter(Boolean).join('\n')]) : [];
+  const top = [...ur, ...jan, ...P.eidNow(N, f).map(x => [x.name, [x.when, ...x.times, x.note].filter(Boolean).join('\n')]), 
     ...(ph('jamaat change notice') ? P.changes(N, C, f).map(c => [(c.list.length > 1 ? 'New Jamaat times' : 'New Jamaat time') + ' from ' + c.when, c.list.map(x => `${x.en} ${x.now} (was ${x.was})`).join('\n')]) : [])];
   put('urgent', JSON.stringify(top), () => $('urgent').replaceChildren(...top.map(x => note(...x)))); $('urgent').hidden = !top.length;
+  /* the bar on every page: urgent announcements and Janazahs, nothing else. It opens the notices */
+  const al = ph('urgent bar') ? [...ur, ...jan] : []; $('alert').hidden = $('qAl').hidden = !al.length;
+  put('alert', JSON.stringify(al), () => { if (!al.length) return; const s = $('alert').firstChild; s.textContent = ''; s.append(el('b', '', al[0][0])); if (al[0][1]) s.append(el('span', '', al[0][1].split('\n').slice(0, 2).join(', '))); $('alert').lastChild.textContent = al.length > 1 ? `+${al.length - 1}` : ''; $('qAl').textContent = al[0][0]; });
   const news = [...(ph('posters and events') ? P.slides(key(N), C) : []).map(x => [x.h, x.t, x.u]),
     ...(ph('announcements') ? D.Messages || [] : []).filter(x => here(x) && x.message && !(x.also && ph('posters and events')) && P.mine(x) && within(span(x.from, x.until), key(N))).map(x => [x.message, x['small text']])];
   /* short ones show in full; a longer one, or a poster, is a line to tap open. A single one is open already */
   const fold = ([h, t, u]) => { if (!u && (h + (t || '')).length < 140) return note(h, t); const d = el('details', 'note'), s = el('summary'), n = note('', t, u), i = n.querySelector('img'); d.open = news.length === 1; s.append(el('span', '', h || 'Poster')); if (i) i.alt = h || 'Poster'; d.append(s, ...n.childNodes); return d; };
-  put('news', JSON.stringify(news), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(fold)] : [el('p', 'none', 'No announcements at the moment.')])));
+  put('news', JSON.stringify([news, !top.length]), () => $('news').replaceChildren(...(news.length ? [el('h2', '', 'Announcements'), ...news.map(fold)] : top.length ? [] : [el('p', 'none', 'No announcements at the moment.')])));
 
   /* one line at the top of the times: what matters most today. It opens the notices */
-  const lines = [...top.map(x => x[0]), ...fl], all = JSON.stringify([top, fl, news]); let seenN = ''; try { seenN = localStorage.getItem('mm-seen') || ''; } catch (e) {}
+  const lines = [...top.filter(x => !al.includes(x)).map(x => x[0]), ...fl], all = JSON.stringify([top, fl, news]); let seenN = ''; try { seenN = localStorage.getItem('mm-seen') || ''; } catch (e) {}
   const can = !home && ph('save as an app') && (apple || /Android/i.test(navigator.userAgent)); $('adOpen').hidden = !can;
   strip = lines.length ? 'notices' : can && !noApp ? 'app' : asks ? 'more' : ''; $('strip').hidden = !strip; put('strip', JSON.stringify([lines, strip]), () => { $('strip').firstChild.textContent = lines[0] || (strip === 'app') && 'Save this as an app on your phone' || 'Get Namaz and Jamaat notifications'; $('strip').lastChild.textContent = lines.length > 1 ? `+${lines.length - 1}` : ''; });
   if (page === 'notices' && seenN !== all) { try { localStorage.setItem('mm-seen', all); } catch (e) {} seenN = all; }
@@ -303,6 +308,7 @@ if (window.COUNT && location.protocol === 'https:' && location.hostname.endsWith
 }
 
 for (const b of $('nav').children) if (b.dataset.p !== 'qibla') b.addEventListener('click', () => go(b.dataset.p));
+$('alert').addEventListener('click', () => go('notices')); $('qAl').addEventListener('click', () => { $('qDlg').close(); go('notices'); });
 $('strip').addEventListener('click', () => strip === 'app' ? saveApp() : go(strip)); $('jLine').addEventListener('click', () => go('notices'));
 show(); P.draw = draw; draw(); P.pull();
 setInterval(() => { if (!document.hidden) try { draw(); } catch (e) { console.error(e); } }, 1000);
