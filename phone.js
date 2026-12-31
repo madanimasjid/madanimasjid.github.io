@@ -38,7 +38,7 @@ document.addEventListener('touchend', e => { if (!sw) return; const t = e.change
 $('duOpen').addEventListener('click', () => go('duas')); $('duBack').addEventListener('click', () => history.back());
 /* the times fit on one screen: on a shorter phone the parts at the top get smaller first, then everything a little */
 function fit() {
-  const R = document.documentElement, T = $('p-times'); if (page !== 'times') { R.classList.remove('t1', 't2', 't3'); return; }
+  const R = document.documentElement, T = $('p-times'); if (page !== 'times') { R.classList.remove('t1', 't2', 't3'); fitted = ''; return; }      // measured again on coming back
   const k = JSON.stringify([innerWidth, innerHeight, R.className.replace(/ ?t[123]\b/g, ''), R.style.fontSize, ready, ...['alert', 'strip', 'jLine', 'fast', 'sun'].map(i => $(i).hidden + $(i).textContent), $('rows').textContent.length, $('nName').textContent, $('nLeft').textContent.length > 0, $('logo').naturalWidth]); if (k === fitted) return; fitted = k;
   const over = () => R.scrollHeight > innerHeight + 1; R.style.setProperty('--vh', innerHeight + 'px'); T.style.zoom = ''; R.classList.remove('t1', 't2', 't3');
   if (over()) R.classList.add('t1'); if (over()) R.classList.add('t2');
