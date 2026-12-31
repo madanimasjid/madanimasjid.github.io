@@ -227,9 +227,9 @@ details.row{display:block}details.row::after{display:none}
 body{touch-action:pan-y pinch-zoom}html{overflow-x:hidden}
 
 /* where the money is spent */
-#spend .sub{color:var(--gold);font-weight:700;margin-bottom:.4rem}#spend .ln{display:flex;justify-content:space-between;gap:1rem;overflow-wrap:anywhere}#spend .ln b{font-weight:800;flex:none}
-#spend .it{padding:.35rem 0 .5rem}#spend .it i{display:block;height:.45rem;background:var(--ivory2);margin-top:.2rem}#spend .it i b{display:block;height:100%;background:var(--gold)}
-#spend .year{margin-top:.4rem}#spend h3{font-size:1.125rem;font-weight:800;margin:.9rem 0 .3rem}#spend details .ln{background:var(--ivory2);padding:.4rem .75rem;font-size:1.0625rem}#spend details .ln:last-child{margin-bottom:.6rem}
-#spend details .year,#spend details .it .ln{background:none;padding:0;margin:0;font-size:1.125rem}#spend details .it{padding:.35rem .75rem .5rem}#spend details .year{background:var(--plum);padding:.7rem .75rem;margin:.4rem 0 .6rem;font-size:1.25rem}#spend .all{border-bottom:1px solid var(--rule,#e4d3a8)}#spend .all summary{font-weight:800}
+#spend .sub{color:var(--gold);font-weight:700;margin-bottom:.4rem}#coll .ln,#spend .ln{display:flex;justify-content:space-between;gap:1rem;overflow-wrap:anywhere}#coll .ln b,#spend .ln b{font-weight:800;flex:none}
+#coll .it,#spend .it{padding:.35rem 0 .5rem}#coll .it i,#spend .it i{display:block;height:.45rem;background:var(--ivory2);margin-top:.2rem}#coll .it i b,#spend .it i b{display:block;height:100%;background:var(--gold)}
+#coll .year,#spend .year{margin-top:.4rem}#spend h3{font-size:1.125rem;font-weight:800;margin:.9rem 0 .3rem}#coll details .ln,#spend details .ln{background:var(--ivory2);padding:.4rem .75rem;font-size:1.0625rem}#coll details .ln:last-child,#spend details .ln:last-child{margin-bottom:.6rem}
+#coll details .year,#spend details .year,#coll details .it .ln,#spend details .it .ln{background:none;padding:0;margin:0;font-size:1.125rem}#coll details .it,#spend details .it{padding:.35rem .75rem .5rem}#coll details .year,#spend details .year{background:var(--plum);padding:.7rem .75rem;margin:.4rem 0 .6rem;font-size:1.25rem}#coll .all,#spend .all{border-bottom:1px solid var(--rule,#e4d3a8)}#coll .all summary,#spend .all summary{font-weight:800}
 /* year picker beside the title */
 .yr{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.4rem}.yr h2{margin:0;min-width:0}.yr select{flex:none;font:inherit;font-weight:700;color:var(--ink);background-color:var(--ivory);border:2px solid var(--gold);border-radius:0;padding:.35rem .5rem;min-height:2.75rem}.yr select option{color:#222;background:#fff}
