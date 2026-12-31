@@ -15,6 +15,8 @@ function go(p, back) {
   if (!back) { const n = history.state && history.state.n || 0, deeper = was === 'times' || p === 'duas'; if (p === 'times') { if (n) history.go(-n); } else history[deeper ? 'pushState' : 'replaceState']({mm:p, n:n + (deeper ? 1 : 0)}, ''); }      // n: how many steps back the times are
   show(); draw(); scrollTo(0, 0);
 }
+/* the title of the collections or the spending, with a list of years to choose from once there is more than one */
+const yr = {}, titled = (t, O, k) => { const b = el('div', 'yr'); b.append(el('h2', '', O.years.length > 1 ? t : t + ' ' + O.year)); if (O.years.length > 1) { const s = el('select'); s.setAttribute('aria-label', 'Year'); O.years.forEach(y => { const o = el('option', '', y); o.value = y; o.selected = y === O.year; s.append(o); }); s.addEventListener('change', () => { yr[k] = s.value; draw(); }); b.append(s); } return b; };
 function show() { for (const e of document.querySelectorAll('.page')) e.hidden = e.id !== 'p-' + page; for (const b of $('nav').children) { const on = b.dataset.p === ({month:'times', duas:'more'}[page] || page); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); } }
 addEventListener('popstate', e => { const p = e.state && e.state.mm || 'times'; if (p !== page) go(p, true); });
 if (history.state && history.state.mm) history.replaceState(null, '');
@@ -151,23 +153,22 @@ function draw() {
   const use = raw('where your money goes').split(/\n|;/).map(x => x.trim()).filter(Boolean); $('gUse').hidden = C.sp.phone || !use.length || $('give').hidden; put('gList', JSON.stringify(use), () => $('gList').replaceChildren(...use.map(x => el('li', '', x))));
 
   /* Jumu'ah collections: months to tap open, newest first */
-  const Q = C.col; $('coll').hidden = !Q.phone;
-  put('coll', Q.phone ? JSON.stringify([Q.title, Q.year, Q.months]) : '', () => { const s = $('coll'); s.textContent = ''; if (!Q.phone) return; const tot = c => P.pounds(Math.round((c[0] + c[1]) * 100) / 100);
-    s.append(el('h2', '', Q.title + ' ' + Q.year));
+  const Q = C.col.phone ? P.collections(yr.coll) : C.col; $('coll').hidden = !Q.phone;
+  put('coll', Q.phone ? JSON.stringify([Q.title, Q.year, Q.years, Q.months]) : '', () => { const s = $('coll'); s.textContent = ''; if (!Q.phone) return; const tot = c => P.pounds(Math.round((c[0] + c[1]) * 100) / 100);
+    s.append(titled(Q.title, Q, 'coll'));
     Q.months.slice().reverse().forEach((m, i) => { const d = el('details'), h = el('summary'), t = el('table'), row = (n, c, cls) => { const r = el('tr', cls), a = el('th', '', n); a.scope = 'row'; r.append(a, el('td', '', P.pounds(c[0])), el('td', '', P.pounds(c[1])), el('td', '', tot(c))); return r; };
       d.open = !i; h.append(el('span', '', m.name), el('b', '', tot(m.c))); const top = el('tr'); ['Week', 'Cash', 'Card', 'Total'].forEach(x => { const c = el('th', '', x); c.scope = 'col'; top.append(c); }); const hd = el('thead'), bd = el('tbody'); hd.append(top);
       bd.append(...m.weeks.map(w => row(w.name.replace('Friday ', '').replace(/(\d+ \w{3})\w*/, '$1'), w.c)), row('Total', m.c, 'tot')); t.append(hd, bd); d.append(h, t); s.append(d); });
     const y = el('p', 'year'); y.append(el('span', '', Q.year + ' total'), el('b', '', tot(Q.c))); s.append(y, el('p', 'split', `Cash ${P.pounds(Q.c[0])}, card ${P.pounds(Q.c[1])}`)); });
 
   /* where the money is spent: each month to tap open, then the year so far, largest first. Once there are figures they take the place of the plain list */
-  const W = C.sp; $('spend').hidden = !W.phone;
-  put('spend', W.phone ? JSON.stringify([W.title, W.year, W.months, W.rows]) : '', () => { const s = $('spend'); s.textContent = ''; if (!W.phone) return; const one = W.months.length < 2;
+  const W = C.sp.phone ? P.spending(yr.spend) : C.sp; $('spend').hidden = !W.phone;
+  put('spend', W.phone ? JSON.stringify([W.title, W.year, W.years, W.months, W.rows, N.getFullYear()]) : '', () => { const s = $('spend'); s.textContent = ''; if (!W.phone) return;
     const line = (n, v) => { const p = el('p', 'ln'); p.append(el('span', '', n), el('b', '', P.pounds(v))); return p; };
-    s.append(el('h2', '', W.title));
-    if (!one) W.months.slice().reverse().forEach(m => { const d = el('details'), h = el('summary'); h.append(el('span', '', m.name), el('b', '', P.pounds(m.t))); d.append(h, ...m.rows.map(x => line(x.name, x.v))); s.append(d); });
-    s.append(el('p', 'sub', one ? W.months[0].name + ' ' + W.year : W.year + ' so far'));
-    W.rows.forEach(x => { const d = el('div', 'it'), i = el('i'), b = el('b'); b.style.width = Math.max(1, Math.min(100, x.v / W.rows[0].v * 100)) + '%'; i.append(b); d.append(line(x.name, x.v), i); s.append(d); });
-    const y = el('p', 'year'); y.append(el('span', '', (one ? W.months[0].name : W.year) + ' total'), el('b', '', P.pounds(W.t))); s.append(y); });
+    const drop = (n, v, ...in_) => { const d = el('details'), h = el('summary'); h.append(el('span', '', n), el('b', '', P.pounds(v))); d.append(h, ...in_); return d; };
+    const bars = W.rows.map(x => { const d = el('div', 'it'), i = el('i'), b = el('b'); b.style.width = Math.max(1, Math.min(100, x.v / W.rows[0].v * 100)) + '%'; i.append(b); d.append(line(x.name, x.v), i); return d; });
+    const y = el('p', 'year'); y.append(el('span', '', W.year + ' total'), el('b', '', P.pounds(W.t)));
+    s.append(titled(W.title, W, 'spend'), ...W.months.slice().reverse().map(m => drop(m.name, m.t, ...m.rows.map(x => line(x.name, x.v)))), drop(+W.year < N.getFullYear() ? 'All of ' + W.year : W.year + ' so far', W.t, ...bars, y)); s.lastChild.className = 'all'; });
 
   /* every dua in the sheet, each a line to tap open: the Reminders tab, then what is read after Namaz. The same dua is not listed twice */
   const seenD = new Set(), dl = (rows, t) => (rows || []).filter(x => (x.arabic || x.english) && on(x)).map(x => { const n = t(x).trim(); return [/^dua$/i.test(n) && x.reference ? 'Dua, ' + x.reference : n || 'Dua', x.arabic || '', x.english || '', x.reference || '']; }).filter(x => { const k = norm(x[1] || x[2]).replace(/[^\p{L}]/gu, ''); if (seenD.has(k)) return false; seenD.add(k); return true; });

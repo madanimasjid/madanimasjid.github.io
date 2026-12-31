@@ -134,27 +134,27 @@ function eidNow(N, f) {
 /* ---------- Jumu'ah collections ---------- */
 /* the switches sit beside the figures in the same tab; the month and year shown are the latest ones with an amount typed in */
 const pounds = v => '£' + (v % 1 ? v.toFixed(2) : String(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-function collections() {
+function collections(want) {
   const S = {}, sum = L => L.reduce((t, x) => [t[0] + x.c[0], t[1] + x.c[1]], [0, 0]).map(v => Math.round(v * 100) / 100); for (const r of D.Collections || []) if (r.switch) S[norm(r.switch)] = r.value;
   const num = v => parseFloat(String(v || '').replace(/[^\d.]/g, '')), off = l => norm(S[l]) === 'off';
   const all = (D.Collections || []).map(r => ({k:date(r.friday), a:num(r.cash), b:num(r.card)})).filter(r => r.k && (r.a >= 0 || r.b >= 0)).map(r => ({k:r.k, c:[r.a || 0, r.b || 0]})).sort((p, q) => p.k < q.k ? -1 : 1);
-  const last = all.length ? all[all.length - 1].k : '', year = last.slice(0, 4), months = [];
+  const last = all.length ? all[all.length - 1].k : '', years = [...new Set(all.map(r => r.k.slice(0, 4)))].reverse(), year = years.includes(want) ? want : last.slice(0, 4), months = [];      // want: the year picked on a phone
   for (const r of all) if (r.k.slice(0, 4) === year) { const m = +r.k.slice(5, 7) - 1; let o = months[months.length - 1]; if (!o || o.m !== m) months.push(o = {m, name:MONTHS[m], weeks:[]}); o.weeks.push({name:'Friday ' + +r.k.slice(8) + ' ' + MONTHS[m], c:r.c}); }
   for (const o of months) o.c = sum(o.weeks);
-  return {year, months, c:sum(months), title:S['slide title'] || "Jumu'ah collection", s:Math.min(300, Math.max(5, parseFloat(S.seconds) || 20)), m:!!last && !off('month on the tv'), y:!!last && !off('year on the tv'), phone:!!last && !off('on the phone page')};
+  return {years, year, months, c:sum(months), title:S['slide title'] || "Jumu'ah collection", s:Math.min(300, Math.max(5, parseFloat(S.seconds) || 20)), m:!!last && !off('month on the tv'), y:!!last && !off('year on the tv'), phone:!!last && !off('on the phone page')};
 }
 
 /* ---------- Where the money is spent ---------- */
 /* the Spending tab: a month, what it was for and the amount. Lines with the same name are added together; the year shown is the latest one with an amount */
-function spending() {
+function spending(want) {
   const S = {}; for (const r of D.Spending || []) if (r.switch) S[norm(r.switch)] = r.value;
   const off = l => norm(S[l]) === 'off', r2 = v => Math.round(v * 100) / 100;
   const mon = v => { const k = date(v); if (k) return k.slice(0, 7); const m = norm(v).match(/^([a-z]{3})[a-z]*[ ,.-]*(\d{4})$/), i = m ? MONTHS.findIndex(x => norm(x).startsWith(m[1])) : -1; return i < 0 ? '' : m[2] + '-' + pad(i + 1); };
   const all = (D.Spending || []).map(r => ({k:mon(r.month), n:String(r['spent on'] || '').trim().replace(/\s+/g, ' '), v:parseFloat(String(r.amount || r['amount (£)'] || '').replace(/[^\d.-]/g, ''))})).filter(r => r.k && r.n && r.v);
   const add = L => { const M = new Map(); for (const x of L) { const k = norm(x.n), o = M.get(k) || {name:x.n, v:0}; o.v = r2(o.v + x.v); M.set(k, o); } return [...M.values()].filter(x => x.v).sort((a, b) => b.v - a.v); }, tot = L => r2(L.reduce((t, x) => t + x.v, 0));
-  const last = all.reduce((m, x) => x.k > m ? x.k : m, ''), year = last.slice(0, 4), Y = all.filter(x => x.k.slice(0, 4) === year), rows = add(Y);
+  const last = all.reduce((m, x) => x.k > m ? x.k : m, ''), years = [...new Set(all.map(x => x.k.slice(0, 4)))].sort().reverse(), year = years.includes(want) ? want : last.slice(0, 4), Y = all.filter(x => x.k.slice(0, 4) === year), rows = add(Y);
   const months = [...new Set(Y.map(x => x.k))].sort().map(k => { const L = add(Y.filter(x => x.k === k)); return {name:MONTHS[+k.slice(5) - 1], rows:L, t:tot(L)}; });
-  return {year, rows, months, t:tot(rows), title:S.title || 'Where the money is spent', s:Math.min(300, Math.max(5, parseFloat(S.seconds) || 20)), tv:!!rows.length && !off('on the tv'), phone:!!rows.length && !off('on the phone page')};
+  return {years, year, rows, months, t:tot(rows), title:S.title || 'Where the money is spent', s:Math.min(300, Math.max(5, parseFloat(S.seconds) || 20)), tv:!!rows.length && !off('on the tv'), phone:!!rows.length && !off('on the phone page')};
 }
 
 function conf() {
@@ -349,7 +349,7 @@ function backdrop(b, c, strong, size) {
 }
 
 if (window.PHONE) {
-  Object.assign(window.PHONE, {SKY, DIAL, hands, TEX, texture, looks, ownPics, logoUrl, findBg, backdrop, picUrl, loaded, THEMES, DARK, mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, pounds, eidNow, eidJ, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll, colours, contrast, mix});
+  Object.assign(window.PHONE, {collections, spending, SKY, DIAL, hands, TEX, texture, looks, ownPics, logoUrl, findBg, backdrop, picUrl, loaded, THEMES, DARK, mine, now, conf, day, key, plus, at, hm, pad, norm, slug, on, within, span, slides, pounds, eidNow, eidJ, changes, janazah, juDetails, hijri, longDay, DAYS, MONTHS, TT, me, sheet:() => D, pull:pullAll, colours, contrast, mix});
   return;
 }
 
