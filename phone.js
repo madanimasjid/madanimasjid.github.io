@@ -159,14 +159,15 @@ function draw() {
       bd.append(...m.weeks.map(w => row(w.name.replace('Friday ', '').replace(/(\d+ \w{3})\w*/, '$1'), w.c)), row('Total', m.c, 'tot')); t.append(hd, bd); d.append(h, t); s.append(d); });
     const y = el('p', 'year'); y.append(el('span', '', Q.year + ' total'), el('b', '', tot(Q.c))); s.append(y, el('p', 'split', `Cash ${P.pounds(Q.c[0])}, card ${P.pounds(Q.c[1])}`)); });
 
-  /* where the money is spent: the year so far, largest first, then each month to tap open. Once there are figures they take the place of the plain list */
+  /* where the money is spent: each month to tap open, then the year so far, largest first. Once there are figures they take the place of the plain list */
   const W = C.sp; $('spend').hidden = !W.phone;
   put('spend', W.phone ? JSON.stringify([W.title, W.year, W.months, W.rows]) : '', () => { const s = $('spend'); s.textContent = ''; if (!W.phone) return; const one = W.months.length < 2;
     const line = (n, v) => { const p = el('p', 'ln'); p.append(el('span', '', n), el('b', '', P.pounds(v))); return p; };
-    s.append(el('h2', '', W.title), el('p', 'sub', one ? W.months[0].name + ' ' + W.year : W.year + ' so far'));
+    s.append(el('h2', '', W.title));
+    if (!one) W.months.slice().reverse().forEach(m => { const d = el('details'), h = el('summary'); h.append(el('span', '', m.name), el('b', '', P.pounds(m.t))); d.append(h, ...m.rows.map(x => line(x.name, x.v))); s.append(d); });
+    s.append(el('p', 'sub', one ? W.months[0].name + ' ' + W.year : W.year + ' so far'));
     W.rows.forEach(x => { const d = el('div', 'it'), i = el('i'), b = el('b'); b.style.width = Math.max(1, Math.min(100, x.v / W.rows[0].v * 100)) + '%'; i.append(b); d.append(line(x.name, x.v), i); s.append(d); });
-    const y = el('p', 'year'); y.append(el('span', '', (one ? W.months[0].name : W.year) + ' total'), el('b', '', P.pounds(W.t))); s.append(y);
-    if (!one) { s.append(el('h3', '', 'Month by month')); W.months.slice().reverse().forEach(m => { const d = el('details'), h = el('summary'); h.append(el('span', '', m.name), el('b', '', P.pounds(m.t))); d.append(h, ...m.rows.map(x => line(x.name, x.v))); s.append(d); }); } });
+    const y = el('p', 'year'); y.append(el('span', '', (one ? W.months[0].name : W.year) + ' total'), el('b', '', P.pounds(W.t))); s.append(y); });
 
   /* every dua in the sheet, each a line to tap open: the Reminders tab, then what is read after Namaz. The same dua is not listed twice */
   const seenD = new Set(), dl = (rows, t) => (rows || []).filter(x => (x.arabic || x.english) && on(x)).map(x => { const n = t(x).trim(); return [/^dua$/i.test(n) && x.reference ? 'Dua, ' + x.reference : n || 'Dua', x.arabic || '', x.english || '', x.reference || '']; }).filter(x => { const k = norm(x[1] || x[2]).replace(/[^\p{L}]/gu, ''); if (seenD.has(k)) return false; seenD.add(k); return true; });

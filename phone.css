@@ -230,3 +230,4 @@ body{touch-action:pan-y pinch-zoom}html{overflow-x:hidden}
 #spend .sub{color:var(--gold);font-weight:700;margin-bottom:.4rem}#spend .ln{display:flex;justify-content:space-between;gap:1rem;overflow-wrap:anywhere}#spend .ln b{font-weight:800;flex:none}
 #spend .it{padding:.35rem 0 .5rem}#spend .it i{display:block;height:.45rem;background:var(--ivory2);margin-top:.2rem}#spend .it i b{display:block;height:100%;background:var(--gold)}
 #spend .year{margin-top:.4rem}#spend h3{font-size:1.125rem;font-weight:800;margin:.9rem 0 .3rem}#spend details .ln{background:var(--ivory2);padding:.4rem .75rem;font-size:1.0625rem}#spend details .ln:last-child{margin-bottom:.6rem}
+#spend details+.sub{border-top:1px solid var(--rule,#e4d3a8);padding-top:.8rem;font-size:1.25rem}
